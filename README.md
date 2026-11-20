@@ -16,11 +16,81 @@ Private for now. Nothing in this repository is about one server: every server ke
 | **Bedrock pack** | A manifest with ids that stay the same for every build, the pack icon, and every glyph of the default font turned into Bedrock glyph pages (`font/glyph_E5.png`). |
 | **Checks** | Missing textures, a glyph drawn twice, glyphs on the pages Bedrock uses for its own icons, art too wide for a Bedrock cell, providers that only work on Java. |
 | **Publish** | Uploads both packs, then updates the index. Storage is a provider: a folder or any S3-compatible bucket today, more by adding one class. |
-| **Geyser** | The `kiln-geyser` extension reads the index, downloads the Bedrock packs, checks them and hands them to Geyser. No pack is copied into Geyser by hand. |
+| **Custom items** | Every item model (`items/*.json`) and every legacy `custom_model_data` override becomes a Bedrock item: flat items get their icon, 3D models get geometry, an attachable and an icon drawn like Java's inventory draws a block. Kiln writes the Geyser item mappings too. |
+| **Menus** | Menus look on Bedrock the way they do on Java: the background a Java title draws with a glyph is drawn by the Bedrock pack behind the slots. |
+| **Geyser** | The `kiln-geyser` extension reads the index, downloads the Bedrock packs and item mappings, checks them and hands them to Geyser. No file is copied into Geyser by hand. |
 | **Hyperion** | Optional. Its exported pack becomes the bottom layer of the Java pack, and on Bedrock Kiln's packs sit below Hyperion's model pack. A server without Hyperion leaves it out. |
 
-Coming next: custom items and models on Bedrock (Geyser item mappings), and Bedrock menus that look
-like the Java ones.
+Not done yet: Java display transforms for 3D items held in the hand (they use Bedrock's default
+position), item models that switch between models (Bedrock shows the fallback), HUD, scoreboard and
+boss bar styling.
+
+## Custom items
+
+Kiln finds both kinds of custom item in the Java pack:
+
+- **Item models** (1.21.4 and later): every `assets/<namespace>/items/<path>.json` outside
+  `minecraft`. An item a player holds names it as `item_model: <namespace>:<path>`.
+- **Legacy overrides**: every `custom_model_data` override in `assets/minecraft/models/item/<item>.json`.
+
+A model whose parents end at `item/generated` or `item/handheld` is flat: its icon is its layers. Any
+other model is 3D: it becomes Bedrock geometry with its textures in one atlas, an attachable so it is
+held as the model, and an icon drawn from above like a block in Java's inventory.
+
+Since 1.21.4 any Java item can wear any item model, so tell Kiln which item the server puts custom
+models on:
+
+```yaml
+bedrock:
+  items:
+    base: minecraft:paper              # the default
+    bases:
+      "myserver:tool/": minecraft:diamond_pickaxe   # models whose id starts with this
+```
+
+The build writes `<id>-<version>.geyser.json` next to the packs: Geyser's own item mappings
+(format 2). `kiln-geyser` registers them through Geyser's API, or copy the file into Geyser's
+`custom_mappings/` when you do not use the extension.
+
+## Menus
+
+On Java a menu's look is a big glyph in its title, pushed into place with space characters. Bedrock
+draws titles as plain text, so Kiln does what Geyser itself does for 1 and 2 row chests:
+
+1. `kiln-paper` puts an invisible marker made of colour codes (`§w§y§0§0§r`) in front of the title
+   of every menu that opens for a Bedrock player, and takes out the space characters and menu art,
+   which mean nothing there. It works on the packet, so menus from any plugin work.
+2. The Bedrock pack's `ui/chest_screen.json` draws the menu's background behind the slots whenever
+   the title carries that marker.
+
+```yaml
+menus:
+  shop:
+    match: "\uE101"           # text in the Java title that marks this menu, usually its glyph
+    # background: assets/myserver/textures/menu/shop.png   # default: the glyph's own art
+    # offset: [0, 0]           # from the screen's top left; default where Java draws the glyph
+    # hide-title: false        # hide the title text over this menu
+    # layer: 0
+```
+
+The order of `menus:` decides each menu's marker, so add new menus at the end. Placement is tuned
+by eye on a Bedrock client: `kiln build` says where it put each background, and `offset` moves it.
+The backgrounds go into `chest_panel`, one level below the keys Geyser's own pack changes, so the
+two packs work side by side.
+
+## Paper
+
+Put `kiln-paper.jar` in `plugins/` next to PacketEvents (Floodgate is used when it is there to tell
+Bedrock players apart). In `plugins/Kiln/config.yml`:
+
+```yaml
+index: "https://packs.example.com/kiln/packs.json"   # or a file path
+pack: myserver
+timeout-seconds: 15
+```
+
+`/kiln reload` reads the menus again after a publish. The plugin runs on Paper, Folia and Canvas and
+needs Java 21 or later.
 
 ## Geyser
 
@@ -122,7 +192,9 @@ a jar with `META-INF/services/dev.vertcode.kiln.storage.StorageProvider`.
       "servers": ["lobby", "survival*"],
       "version": "1.0.14",
       "java":    { "file": "myserver/myserver-1.0.14-a1b2c3d.zip", "sha1": "..." },
-      "bedrock": { "file": "myserver/myserver-1.0.14-a1b2c3d.mcpack", "sha1": "...", "uuid": "..." }
+      "bedrock": { "file": "myserver/myserver-1.0.14-a1b2c3d.mcpack", "sha1": "...", "uuid": "..." },
+      "geyser":  { "file": "myserver/myserver-1.0.14-a1b2c3d.geyser.json", "sha1": "..." },
+      "menus":   { "file": "myserver/myserver-1.0.14-a1b2c3d.menus.json", "sha1": "..." }
     }
   }
 }
@@ -147,7 +219,8 @@ there is a warning.
 |---|---|
 | `kiln-core` | The engine: config, sources, both pack builders, checks, storage providers, the index. No command line, so a Gradle plugin or a server plugin can use it. |
 | `kiln-cli` | The `kiln` command. |
-| `kiln-geyser` | The Geyser extension. |
+| `kiln-geyser` | The Geyser extension: Bedrock packs and custom items. |
+| `kiln-paper` | The Paper plugin: marks menu titles for Bedrock players. |
 
 Code follows the same rules as the other VertCode projects: Java 25, `@NullMarked` on every type,
 `final` parameters, `this.` on members, real Javadoc on public types, no `var`.
