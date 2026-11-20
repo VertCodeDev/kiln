@@ -16,10 +16,28 @@ Private for now. Nothing in this repository is about one server: every server ke
 | **Bedrock pack** | A manifest with ids that stay the same for every build, the pack icon, and every glyph of the default font turned into Bedrock glyph pages (`font/glyph_E5.png`). |
 | **Checks** | Missing textures, a glyph drawn twice, glyphs on the pages Bedrock uses for its own icons, art too wide for a Bedrock cell, providers that only work on Java. |
 | **Publish** | Uploads both packs, then updates the index. Storage is a provider: a folder or any S3-compatible bucket today, more by adding one class. |
-| **Hyperion** | Optional. Its exported pack becomes the bottom layer, so one pack holds both. A server without Hyperion leaves it out. |
+| **Geyser** | The `kiln-geyser` extension reads the index, downloads the Bedrock packs, checks them and hands them to Geyser. No pack is copied into Geyser by hand. |
+| **Hyperion** | Optional. Its exported pack becomes the bottom layer of the Java pack, and on Bedrock Kiln's packs sit below Hyperion's model pack. A server without Hyperion leaves it out. |
 
-Coming next: the Geyser extension that loads the Bedrock pack and item mappings by itself, custom
-items and models on Bedrock, and Bedrock menus that look like the Java ones.
+Coming next: custom items and models on Bedrock (Geyser item mappings), and Bedrock menus that look
+like the Java ones.
+
+## Geyser
+
+Put `kiln-geyser.jar` in Geyser's `extensions/` folder and start Geyser once. Then set the index in
+`extensions/kiln/config.yml` and run `/geyser reload`:
+
+```yaml
+index: "https://packs.example.com/kiln/packs.json"   # or a file path
+packs: [myserver]          # empty: every pack in the index with a Bedrock pack
+priority: auto             # low when Hyperion's extension is installed, otherwise normal
+timeout-seconds: 15
+```
+
+Each Bedrock pack is downloaded once, checked against the SHA-1 in the index and kept in
+`extensions/kiln/cache/`. If the storage cannot be reached, Geyser starts with the copy from the last
+start. Geyser hands Bedrock players their packs when they join, so list every pack the servers
+behind that Geyser use; a new publish reaches Bedrock players after `/geyser reload`.
 
 ## Commands
 
@@ -129,6 +147,7 @@ there is a warning.
 |---|---|
 | `kiln-core` | The engine: config, sources, both pack builders, checks, storage providers, the index. No command line, so a Gradle plugin or a server plugin can use it. |
 | `kiln-cli` | The `kiln` command. |
+| `kiln-geyser` | The Geyser extension. |
 
 Code follows the same rules as the other VertCode projects: Java 25, `@NullMarked` on every type,
 `final` parameters, `this.` on members, real Javadoc on public types, no `var`.
