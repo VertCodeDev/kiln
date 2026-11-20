@@ -30,7 +30,7 @@ class IndexReaderTest {
 
     @Test
     void keepsOnlyPacksWithABedrockFileResolvedAgainstTheIndex() {
-        List<BedrockEntry> entries = IndexReader.bedrockPacks(URI.create("https://cdn.example.com/kiln/packs.json"), INDEX, List.of());
+        List<IndexEntry> entries = IndexReader.files(URI.create("https://cdn.example.com/kiln/packs.json"), INDEX, List.of(), "bedrock", ".mcpack");
 
         assertEquals(1, entries.size());
         assertEquals("https://cdn.example.com/kiln/demo/g.mcpack", entries.get(0).location().toString());
@@ -40,7 +40,7 @@ class IndexReaderTest {
     @Test
     void anEmptyListMeansEveryPackAndANamedListFilters() {
         URI location = URI.create("https://cdn.example.com/kiln/packs.json");
-        assertEquals(0, IndexReader.bedrockPacks(location, INDEX, List.of("otherserver")).size());
-        assertEquals(1, IndexReader.bedrockPacks(location, INDEX, List.of("demo")).size());
+        assertEquals(0, IndexReader.files(location, INDEX, List.of("otherserver"), "bedrock", ".mcpack").size());
+        assertEquals(1, IndexReader.files(location, INDEX, List.of("demo"), "bedrock", ".mcpack").size());
     }
 }

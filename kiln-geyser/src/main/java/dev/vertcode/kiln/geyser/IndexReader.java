@@ -19,8 +19,9 @@ import com.google.gson.JsonParser;
 import org.jspecify.annotations.NullMarked;
 
 /**
- * Reads the index {@code kiln publish} writes and picks out the Bedrock packs. A pack without a
- * {@code bedrock} entry (a schema 1 index, or a pack built with Bedrock off) is skipped.
+ * Reads the index {@code kiln publish} writes and picks out one kind of file of each pack: its
+ * Bedrock pack ({@code bedrock}) or its Geyser item mappings ({@code geyser}). A pack without that
+ * entry is skipped.
  */
 @NullMarked
 public final class IndexReader {
@@ -93,15 +94,17 @@ public final class IndexReader {
      * @param location where the index was read from, which files resolve against
      * @param json the index's text
      * @param wanted the pack ids to keep, empty for all
-     * @return the Bedrock packs, in the index's order
+     * @param kind the entry to read, {@code bedrock} or {@code geyser}
+     * @param suffix the ending the file gets in the cache
+     * @return the files, in the index's order
      */
-    public static List<BedrockEntry> bedrockPacks(final URI location, final String json, final List<String> wanted) {
+    public static List<IndexEntry> files(final URI location, final String json, final List<String> wanted, final String kind, final String suffix) {
         JsonElement parsed = JsonParser.parseString(json);
         if (!parsed.isJsonObject() || !parsed.getAsJsonObject().has("packs")) {
             throw new IllegalArgumentException(String.format(BAD_INDEX, location));
         }
 
-        List<BedrockEntry> entries = new ArrayList<>();
+        List<IndexEntry> entries = new ArrayList<>();
         JsonObject packs = parsed.getAsJsonObject().getAsJsonObject("packs");
         for (String id : packs.keySet()) {
             if (!wanted.isEmpty() && !wanted.contains(id)) {
@@ -109,14 +112,14 @@ public final class IndexReader {
             }
 
             JsonObject pack = packs.getAsJsonObject(id);
-            if (!pack.has("bedrock") || !pack.get("bedrock").isJsonObject()) {
+            if (!pack.has(kind) || !pack.get(kind).isJsonObject()) {
                 continue;
             }
 
-            JsonObject bedrock = pack.getAsJsonObject("bedrock");
+            JsonObject entry = pack.getAsJsonObject(kind);
             String version = pack.has("version") ? pack.get("version").getAsString() : "?";
-            URI file = location.resolve(bedrock.get("file").getAsString());
-            entries.add(new BedrockEntry(id, version, file, bedrock.get("sha1").getAsString().toLowerCase(Locale.ROOT)));
+            URI file = location.resolve(entry.get("file").getAsString());
+            entries.add(new IndexEntry(id, version, file, entry.get("sha1").getAsString().toLowerCase(Locale.ROOT), suffix));
         }
 
         return entries;

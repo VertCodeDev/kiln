@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.shadow)
 }
 
+// Geyser runs on Java 21 and later, so the extension does too.
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+}
+
 dependencies {
     compileOnly(libs.geyser.api)
     implementation(libs.gson)

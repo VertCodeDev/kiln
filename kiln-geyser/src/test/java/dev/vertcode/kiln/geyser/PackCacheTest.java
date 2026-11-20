@@ -21,14 +21,14 @@ class PackCacheTest {
     void storesAMatchingDownloadAndRefusesAWrongOne() throws Exception {
         PackCache cache = new PackCache(this.folder);
         byte[] bytes = "pack".getBytes(StandardCharsets.UTF_8);
-        BedrockEntry entry = new BedrockEntry("demo", "1.0.0", URI.create("https://x/y.mcpack"), PackCache.sha1(bytes));
+        IndexEntry entry = new IndexEntry("demo", "1.0.0", URI.create("https://x/y.mcpack"), PackCache.sha1(bytes), ".mcpack");
 
         Path stored = cache.store(entry, bytes);
         assertEquals(stored, cache.exact(entry).orElseThrow());
-        assertEquals(stored, cache.newest("demo").orElseThrow());
+        assertEquals(stored, cache.newest("demo", ".mcpack").orElseThrow());
 
-        BedrockEntry wrong = new BedrockEntry("demo", "1.0.1", URI.create("https://x/z.mcpack"), "0".repeat(40));
+        IndexEntry wrong = new IndexEntry("demo", "1.0.1", URI.create("https://x/z.mcpack"), "0".repeat(40), ".mcpack");
         assertThrows(IOException.class, () -> cache.store(wrong, bytes));
-        assertTrue(cache.newest("dem").isEmpty());
+        assertTrue(cache.newest("dem", ".mcpack").isEmpty());
     }
 }

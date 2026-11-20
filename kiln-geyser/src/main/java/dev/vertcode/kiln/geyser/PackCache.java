@@ -16,8 +16,8 @@ import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 
 /**
- * Keeps every downloaded Bedrock pack in the extension's {@code cache/} folder, named by its
- * SHA-1. A pack already there is not downloaded again, and when the storage cannot be reached the
+ * Keeps every downloaded file (Bedrock packs, item mappings) in the extension's {@code cache/}
+ * folder, named by its SHA-1. A pack already there is not downloaded again, and when the storage cannot be reached the
  * newest copy of each pack is used, so Geyser still starts with the pack it had.
  */
 @NullMarked
@@ -39,7 +39,7 @@ public final class PackCache {
      * @return the cached file of exactly this build, if it is there and whole
      * @throws IOException when the cache cannot be read
      */
-    public Optional<Path> exact(final BedrockEntry entry) throws IOException {
+    public Optional<Path> exact(final IndexEntry entry) throws IOException {
         Path file = this.folder.resolve(entry.cacheName());
         if (Files.isRegularFile(file) && sha1(Files.readAllBytes(file)).equals(entry.sha1())) {
             return Optional.of(file);
@@ -56,7 +56,7 @@ public final class PackCache {
      * @return the cached file
      * @throws IOException when the bytes do not match or cannot be written
      */
-    public Path store(final BedrockEntry entry, final byte[] bytes) throws IOException {
+    public Path store(final IndexEntry entry, final byte[] bytes) throws IOException {
         String actual = sha1(bytes);
         if (!actual.equals(entry.sha1())) {
             throw new IOException("the download of " + entry.id() + " has SHA-1 " + actual + ", the index says " + entry.sha1());
@@ -68,17 +68,18 @@ public final class PackCache {
         Files.write(temporary, bytes);
         Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis()));
-        this.prune(entry.id());
+        this.prune(entry.id(), entry.suffix());
         return file;
     }
 
     /**
      * @param id a pack's id
+     * @param suffix the kind of file, {@code .mcpack} or {@code .geyser.json}
      * @return the newest cached file of that pack, for when the storage cannot be reached
      * @throws IOException when the cache cannot be read
      */
-    public Optional<Path> newest(final String id) throws IOException {
-        List<Path> files = this.files(id);
+    public Optional<Path> newest(final String id, final String suffix) throws IOException {
+        List<Path> files = this.files(id, suffix);
         Path newest = null;
         for (Path file : files) {
             if (newest == null || Files.getLastModifiedTime(file).compareTo(Files.getLastModifiedTime(newest)) > 0) {
@@ -89,8 +90,8 @@ public final class PackCache {
         return Optional.ofNullable(newest);
     }
 
-    private void prune(final String id) throws IOException {
-        List<Path> files = this.files(id);
+    private void prune(final String id, final String suffix) throws IOException {
+        List<Path> files = this.files(id, suffix);
         files.sort((left, right) -> {
             try {
                 return Files.getLastModifiedTime(right).compareTo(Files.getLastModifiedTime(left));
@@ -104,17 +105,17 @@ public final class PackCache {
         }
     }
 
-    private List<Path> files(final String id) throws IOException {
+    private List<Path> files(final String id, final String suffix) throws IOException {
         List<Path> files = new ArrayList<>();
         if (!Files.isDirectory(this.folder)) {
             return files;
         }
 
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(this.folder, id + "-*.mcpack")) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(this.folder, id + "-*" + suffix)) {
             for (Path file : stream) {
                 String name = file.getFileName().toString();
-                // A pack id can contain -, so only count names that are exactly <id>-<40 hex>.mcpack.
-                if (name.length() == id.length() + 1 + 40 + ".mcpack".length()) {
+                // A pack id can contain -, so only count names that are exactly <id>-<40 hex><suffix>.
+                if (name.length() == id.length() + 1 + 40 + suffix.length()) {
                     files.add(file);
                 }
             }
