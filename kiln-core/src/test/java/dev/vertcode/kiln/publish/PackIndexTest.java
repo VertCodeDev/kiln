@@ -20,7 +20,7 @@ class PackIndexTest {
             """;
         PackIndex index = PackIndex.read(Optional.of(old.getBytes(StandardCharsets.UTF_8)));
         index.put("demo", List.of("demo*"), "1.0.4", new IndexFile("demo/g.zip", "bb", Optional.empty()),
-            Optional.of(new IndexFile("demo/g.mcpack", "cc", Optional.of("uuid"))));
+            Optional.of(new IndexFile("demo/g.mcpack", "cc", Optional.of("uuid"))), Optional.empty(), Optional.empty());
 
         JsonObject root = JsonParser.parseString(new String(index.bytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         assertEquals(2, root.get("schema").getAsInt());

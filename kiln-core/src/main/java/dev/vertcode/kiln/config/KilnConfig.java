@@ -28,6 +28,8 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * @param java the Java pack's settings
  * @param bedrock the Bedrock pack's settings
  * @param publish where a publish uploads to, empty when the project does not publish
+ * @param items how custom items reach Bedrock
+ * @param menus the menus that look on Bedrock the way they do on Java
  */
 @NullMarked
 public record KilnConfig(
@@ -37,7 +39,9 @@ public record KilnConfig(
     List<GenerateStep> generate,
     JavaSettings java,
     BedrockSettings bedrock,
-    Optional<PublishSettings> publish
+    Optional<PublishSettings> publish,
+    ItemSettings items,
+    List<MenuSettings> menus
 ) {
 
     /** The name Kiln looks for in a project's folder. */
@@ -114,7 +118,9 @@ public record KilnConfig(
             List.copyOf(generate),
             JavaSettings.parse(section.section("java")),
             BedrockSettings.parse(section.section("bedrock")),
-            publish
+            publish,
+            ItemSettings.parse(section.section("bedrock").section("items")),
+            List.copyOf(MenuSettings.parse(section.section("menus")))
         );
     }
 

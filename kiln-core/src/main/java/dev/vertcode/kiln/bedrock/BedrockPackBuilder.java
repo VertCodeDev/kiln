@@ -21,15 +21,21 @@ import org.jspecify.annotations.NullMarked;
 
 import dev.vertcode.kiln.check.Issue;
 import dev.vertcode.kiln.config.BedrockSettings;
+import dev.vertcode.kiln.config.ItemSettings;
+import dev.vertcode.kiln.config.MenuSettings;
 import dev.vertcode.kiln.config.PackSettings;
 import dev.vertcode.kiln.font.Glyph;
 import dev.vertcode.kiln.font.JavaFonts;
+import dev.vertcode.kiln.item.BedrockItems;
+import dev.vertcode.kiln.item.CustomItem;
+import dev.vertcode.kiln.item.JavaItems;
+import dev.vertcode.kiln.menu.BedrockMenus;
 import dev.vertcode.kiln.pack.PackTree;
 import dev.vertcode.kiln.pack.PackVersion;
 
 /**
- * Lays out the Bedrock pack's files from the merged Java sources: the manifest, the icon and the
- * glyph pages. Items, sounds and menus come in later steps; each one adds its files here.
+ * Lays out the Bedrock pack's files from the merged Java sources: the manifest, the icon, the glyph
+ * pages, the custom items and the menus.
  * <p>
  * The pack's ids are worked out from the pack's id, so every build of the same pack has the same
  * ids and Bedrock treats a new build as an update, not as a second pack.
@@ -50,10 +56,20 @@ public final class BedrockPackBuilder {
      * @param pack the pack's settings
      * @param settings the Bedrock settings
      * @param version the build's version
+     * @param items how custom items reach Bedrock
+     * @param menus the menus from {@code kiln.yml}
      * @param issues where to note what could not be converted
-     * @return the Bedrock pack's files by path
+     * @return the Bedrock pack's files and the files that go next to it
      */
-    public static Map<String, byte[]> files(final PackTree tree, final PackSettings pack, final BedrockSettings settings, final PackVersion version, final List<Issue> issues) {
+    public static BedrockOutput build(
+        final PackTree tree,
+        final PackSettings pack,
+        final BedrockSettings settings,
+        final PackVersion version,
+        final ItemSettings items,
+        final List<MenuSettings> menus,
+        final List<Issue> issues
+    ) {
         Map<String, byte[]> files = new TreeMap<>();
         files.put(MANIFEST, (GSON.toJson(manifest(pack, settings, version)) + "\n").getBytes(StandardCharsets.UTF_8));
 
@@ -66,7 +82,14 @@ public final class BedrockPackBuilder {
             files.put(String.format("font/glyph_%02X.png", page.getKey()), png(page.getValue()));
         }
 
-        return files;
+        Optional<byte[]> mappings = Optional.empty();
+        if (items.enabled()) {
+            List<CustomItem> custom = JavaItems.find(tree, items, issues);
+            mappings = BedrockItems.write(tree, custom, files, issues);
+        }
+
+        Optional<byte[]> menuFile = BedrockMenus.write(tree, menus, JavaFonts.art(tree), files, issues);
+        return new BedrockOutput(files, mappings, menuFile);
     }
 
     /**

@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.NullMarked;
 
+import dev.vertcode.kiln.bedrock.BedrockOutput;
 import dev.vertcode.kiln.bedrock.BedrockPackBuilder;
 import dev.vertcode.kiln.check.Issue;
 import dev.vertcode.kiln.config.GenerateStep;
@@ -82,14 +83,25 @@ public final class KilnBuild {
         }
 
         Optional<BuiltPack> bedrock = Optional.empty();
+        Optional<BuiltPack> mappings = Optional.empty();
+        Optional<BuiltPack> menus = Optional.empty();
         if (this.config.bedrock().enabled()) {
-            Map<String, byte[]> bedrockFiles = BedrockPackBuilder.files(tree, this.config.pack(), this.config.bedrock(), version, issues);
-            bedrock = Optional.of(this.write(out.resolve(base + ".mcpack"), StableZip.write(bedrockFiles)));
-            this.log.accept("Bedrock pack  " + bedrock.get().name() + "  " + bedrockFiles.size() + " files");
+            BedrockOutput output = BedrockPackBuilder.build(tree, this.config.pack(), this.config.bedrock(), version, this.config.items(), this.config.menus(), issues);
+            bedrock = Optional.of(this.write(out.resolve(base + ".mcpack"), StableZip.write(output.files())));
+            this.log.accept("Bedrock pack  " + bedrock.get().name() + "  " + output.files().size() + " files");
+            if (output.mappings().isPresent()) {
+                mappings = Optional.of(this.write(out.resolve(base + ".geyser.json"), output.mappings().get()));
+                this.log.accept("Geyser items  " + mappings.get().name());
+            }
+
+            if (output.menus().isPresent()) {
+                menus = Optional.of(this.write(out.resolve(base + ".menus.json"), output.menus().get()));
+                this.log.accept("Menus         " + menus.get().name() + "  " + this.config.menus().size() + " menus");
+            }
         }
 
         issues.sort(Comparator.comparing(Issue::level).reversed());
-        return new BuildResult(version, java, compatPack, bedrock, List.copyOf(issues));
+        return new BuildResult(version, java, compatPack, bedrock, mappings, menus, List.copyOf(issues));
     }
 
     private BuiltPack write(final Path file, final byte[] bytes) throws IOException {

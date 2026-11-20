@@ -23,7 +23,9 @@ import org.jspecify.annotations.NullMarked;
  *       "servers": ["demo*"],
  *       "version": "1.0.14",
  *       "java":    { "file": "demo/demo-1.0.14-a1b2c3d.zip", "sha1": "..." },
- *       "bedrock": { "file": "demo/demo-1.0.14-a1b2c3d.mcpack", "sha1": "...", "uuid": "..." }
+ *       "bedrock": { "file": "demo/demo-1.0.14-a1b2c3d.mcpack", "sha1": "...", "uuid": "..." },
+ *       "geyser":  { "file": "demo/demo-1.0.14-a1b2c3d.geyser.json", "sha1": "..." },
+ *       "menus":   { "file": "demo/demo-1.0.14-a1b2c3d.menus.json", "sha1": "..." }
  *     }
  *   }
  * }
@@ -85,8 +87,18 @@ public final class PackIndex {
      * @param version its version
      * @param java its Java file and SHA-1
      * @param bedrock its Bedrock file, SHA-1 and id, when it has one
+     * @param mappings its Geyser item mappings, when it has custom items
+     * @param menus its {@code menus.json}, when it has menus
      */
-    public void put(final String id, final List<String> servers, final String version, final IndexFile java, final Optional<IndexFile> bedrock) {
+    public void put(
+        final String id,
+        final List<String> servers,
+        final String version,
+        final IndexFile java,
+        final Optional<IndexFile> bedrock,
+        final Optional<IndexFile> mappings,
+        final Optional<IndexFile> menus
+    ) {
         JsonObject pack = new JsonObject();
         JsonArray list = new JsonArray();
         servers.forEach(list::add);
@@ -94,6 +106,8 @@ public final class PackIndex {
         pack.addProperty("version", version);
         pack.add("java", java.json());
         bedrock.ifPresent(file -> pack.add("bedrock", file.json()));
+        mappings.ifPresent(file -> pack.add("geyser", file.json()));
+        menus.ifPresent(file -> pack.add("menus", file.json()));
         this.root.getAsJsonObject("packs").add(id, pack);
     }
 

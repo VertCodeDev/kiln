@@ -60,11 +60,21 @@ public final class Publisher {
             bedrock = Optional.of(new IndexFile(file.file(), file.sha1(), Optional.of(BedrockPackBuilder.headerId(this.config.pack()).toString())));
         }
 
+        Optional<IndexFile> mappings = Optional.empty();
+        if (build.mappings().isPresent()) {
+            mappings = Optional.of(this.upload(build.mappings().get(), "application/json", folder, dryRun));
+        }
+
+        Optional<IndexFile> menus = Optional.empty();
+        if (build.menus().isPresent()) {
+            menus = Optional.of(this.upload(build.menus().get(), "application/json", folder, dryRun));
+        }
+
         PackIndex index = PackIndex.read(this.storage.get(this.settings.index()));
-        index.put(id, this.settings.servers(), build.version().text(), java, bedrock);
+        index.put(id, this.settings.servers(), build.version().text(), java, bedrock, mappings, menus);
         if (build.compat().isPresent()) {
             IndexFile compat = this.upload(build.compat().get(), "application/zip", folder, dryRun);
-            index.put(id + "-compat", List.of(), build.version().text(), compat, Optional.empty());
+            index.put(id + "-compat", List.of(), build.version().text(), compat, Optional.empty(), Optional.empty(), Optional.empty());
         }
 
         if (dryRun) {
