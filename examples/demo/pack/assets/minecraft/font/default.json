@@ -1,0 +1,28 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\uf808": -8
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "demo:font/menu/test_menu.png",
+      "height": 166,
+      "ascent": 13,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "demo:font/test_tag.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue520"
+      ]
+    }
+  ]
+}

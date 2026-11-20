@@ -1,0 +1,23 @@
+# A demo project for trying Kiln: placeholder art in the "missing texture" style, a flat item,
+# a 3D item, a legacy custom_model_data item, a tag glyph, a sound and a menu.
+pack:
+  id: demo
+  name: Kiln Demo
+  description: "Kiln demo pack"
+  version: 0.0.1
+
+sources:
+  - pack
+
+bedrock:
+  items:
+    base: minecraft:paper
+  hud:
+    hide-sidebar-numbers: true
+    bossbars:
+      - match: "\uE520"
+
+menus:
+  test_menu:
+    match: "\uE101"
+    hide-title: true

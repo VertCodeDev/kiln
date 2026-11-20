@@ -126,6 +126,10 @@ java -jar kiln.jar preview                # every glyph, Java next to Bedrock
 java -jar kiln.jar publish                # upload, then update the index
 ```
 
+To try it without a server's art, build the demo in [`examples/demo`](examples/demo): placeholder
+art in the "missing texture" style with a flat item, a 3D item, a legacy item, a tag glyph, a sound
+and a menu (`java -jar kiln.jar build -p examples/demo`).
+
 Then put `kiln-geyser.jar` in Geyser's `extensions/` and, for menus, `kiln-paper.jar` in your
 servers' `plugins/`, and point both at the index. The [wiki](wiki/Home.md) covers every command,
 every `kiln.yml` key and each part in detail.

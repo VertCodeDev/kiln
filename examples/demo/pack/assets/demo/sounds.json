@@ -1,0 +1,10 @@
+{
+  "test.beep": {
+    "sounds": [
+      {
+        "name": "demo:test_beep",
+        "volume": 0.8
+      }
+    ]
+  }
+}
