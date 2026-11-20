@@ -86,7 +86,7 @@ public final class KilnBuild {
         Optional<BuiltPack> mappings = Optional.empty();
         Optional<BuiltPack> menus = Optional.empty();
         if (this.config.bedrock().enabled()) {
-            BedrockOutput output = BedrockPackBuilder.build(tree, this.config.pack(), this.config.bedrock(), version, this.config.items(), this.config.menus(), issues);
+            BedrockOutput output = BedrockPackBuilder.build(tree, this.config, version, issues);
             bedrock = Optional.of(this.write(out.resolve(base + ".mcpack"), StableZip.write(output.files())));
             this.log.accept("Bedrock pack  " + bedrock.get().name() + "  " + output.files().size() + " files");
             if (output.mappings().isPresent()) {

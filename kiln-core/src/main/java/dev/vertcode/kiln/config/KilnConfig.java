@@ -30,6 +30,8 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * @param publish where a publish uploads to, empty when the project does not publish
  * @param items how custom items reach Bedrock
  * @param menus the menus that look on Bedrock the way they do on Java
+ * @param hud how the Bedrock HUD is styled
+ * @param sounds whether custom sounds are converted for Bedrock
  */
 @NullMarked
 public record KilnConfig(
@@ -41,7 +43,9 @@ public record KilnConfig(
     BedrockSettings bedrock,
     Optional<PublishSettings> publish,
     ItemSettings items,
-    List<MenuSettings> menus
+    List<MenuSettings> menus,
+    HudSettings hud,
+    boolean sounds
 ) {
 
     /** The name Kiln looks for in a project's folder. */
@@ -120,7 +124,9 @@ public record KilnConfig(
             BedrockSettings.parse(section.section("bedrock")),
             publish,
             ItemSettings.parse(section.section("bedrock").section("items")),
-            List.copyOf(MenuSettings.parse(section.section("menus")))
+            List.copyOf(MenuSettings.parse(section.section("menus"))),
+            HudSettings.parse(section.section("bedrock").section("hud")),
+            section.section("bedrock").bool("sounds", true)
         );
     }
 
