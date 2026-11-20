@@ -50,11 +50,38 @@ public final class JavaFonts {
             return glyphs;
         }
 
-        readFont(tree, DEFAULT_FONT, glyphs, issues, new HashSet<>());
+        readFont(tree, DEFAULT_FONT, glyphs, issues, new HashSet<>(), false, new HashSet<>());
         return glyphs;
     }
 
-    private static void readFont(final PackTree tree, final String path, final List<Glyph> glyphs, final List<Issue> issues, final Set<String> seen) {
+    /**
+     * Read every glyph of the default font, menu art included, and every character a space
+     * provider moves the text with. Menus use this: a Java menu title is a background glyph pushed
+     * into place with space characters, and Bedrock needs the glyph's art and the characters to
+     * take out of the title.
+     *
+     * @param tree the merged pack
+     * @return every glyph and every space character
+     */
+    public static FontArt art(final PackTree tree) {
+        List<Glyph> glyphs = new ArrayList<>();
+        Set<Integer> spaces = new HashSet<>();
+        if (tree.has(DEFAULT_FONT)) {
+            readFont(tree, DEFAULT_FONT, glyphs, new ArrayList<>(), new HashSet<>(), true, spaces);
+        }
+
+        return new FontArt(glyphs, spaces);
+    }
+
+    private static void readFont(
+        final PackTree tree,
+        final String path,
+        final List<Glyph> glyphs,
+        final List<Issue> issues,
+        final Set<String> seen,
+        final boolean everything,
+        final Set<Integer> spaces
+    ) {
         if (!seen.add(path)) {
             return;
         }
@@ -78,20 +105,35 @@ public final class JavaFonts {
             JsonObject provider = element.getAsJsonObject();
             String type = provider.has("type") ? provider.get("type").getAsString() : "";
             switch (type) {
-                case "bitmap" -> readBitmap(tree, path, provider, glyphs, issues);
-                case "reference" -> readFont(tree, fontPath(provider.get("id").getAsString()), glyphs, issues, seen);
-                case "space" -> issues.add(Issue.note(path, "a space provider only works on Java; Bedrock has no shifting characters"));
+                case "bitmap" -> readBitmap(tree, path, provider, glyphs, issues, everything);
+                case "reference" -> readFont(tree, fontPath(provider.get("id").getAsString()), glyphs, issues, seen, everything, spaces);
+                case "space" -> {
+                    if (provider.has("advances")) {
+                        for (String character : provider.getAsJsonObject("advances").keySet()) {
+                            character.codePoints().forEach(spaces::add);
+                        }
+                    }
+
+                    issues.add(Issue.note(path, "a space provider only works on Java; Bedrock has no shifting characters"));
+                }
                 default -> issues.add(Issue.note(path, "a " + type + " provider only works on Java"));
             }
         }
     }
 
-    private static void readBitmap(final PackTree tree, final String fontPath, final JsonObject provider, final List<Glyph> glyphs, final List<Issue> issues) {
+    private static void readBitmap(
+        final PackTree tree,
+        final String fontPath,
+        final JsonObject provider,
+        final List<Glyph> glyphs,
+        final List<Issue> issues,
+        final boolean everything
+    ) {
         String file = provider.get("file").getAsString();
         int height = provider.has("height") ? provider.get("height").getAsInt() : 8;
         int ascent = provider.has("ascent") ? provider.get("ascent").getAsInt() : 7;
         List<int[]> rows = rows(provider.getAsJsonArray("chars"));
-        if (height > TEXT_HEIGHT_LIMIT || ascent > height || ascent < -100) {
+        if (!everything && (height > TEXT_HEIGHT_LIMIT || ascent > height || ascent < -100)) {
             issues.add(Issue.note(file, "is " + height + " pixels tall with ascent " + ascent + ", menu art that stays Java only"));
             return;
         }
