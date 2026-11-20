@@ -25,7 +25,7 @@ Java and Bedrock players needs: a Java resource pack, a Bedrock resource pack, t
 Geyser needs, and an index that tells your proxy and Geyser which server wears which pack. One
 command builds it, one command publishes it, and nothing is ever copied into Geyser by hand.
 
-It does four things:
+It does five things:
 
 | | |
 |---|---|
@@ -33,6 +33,7 @@ It does four things:
 | 🔤 **Glyphs** | Every icon and rank tag in your font drawn on Bedrock too, at the size Java draws it |
 | 🗡️ **Items** | Custom items and 3D models on Bedrock, with the Geyser mappings written for you |
 | 🖼️ **Menus** | Java menus with glyph backgrounds look the same on Bedrock |
+| 🔊 **Sounds and HUD** | Custom sounds play on Bedrock, and glyph boss bars and the sidebar look like Java's |
 
 ## 🚀 Why Kiln
 
@@ -76,6 +77,7 @@ Everything is designed around that:
 - Item models (1.21.4 and later) and legacy `custom_model_data` overrides.
 - Flat items get their icon; 3D models get Bedrock geometry, an attachable and an icon drawn the
   way Java's inventory draws a block.
+- Held where the Java model's `display` block says: both hands, first and third person, the head.
 - Geyser item mappings (format 2) written for you and registered by the Geyser extension.
 
 ### 🖼️ Menus
@@ -84,6 +86,14 @@ Everything is designed around that:
 - Works with menus from any plugin: the Paper plugin marks titles on the way out, only for Bedrock
   players.
 - One line per menu in `kiln.yml`; position, layer and title can be tuned without code.
+- Placed on Bedrock's real slot positions, and `kiln preview` draws every menu over Bedrock's chest
+  screen before anyone joins.
+
+### 🔊 Sounds and HUD
+
+- Custom sounds from `sounds.json` play on Bedrock under the same name.
+- The sidebar's score numbers hidden on Bedrock when Java hides them.
+- Glyph boss bars without the bar under them.
 
 ### 🧊 Hyperion
 
@@ -100,10 +110,11 @@ Everything is designed around that:
 - [x] Geyser extension: Bedrock packs
 - [x] Custom items and 3D models, Geyser item mappings
 - [x] Menus on Bedrock and the Paper plugin
-- [ ] Tuned on a Bedrock client: menu placement, 3D items in the hand
-- [ ] Java display transforms for 3D items
-- [ ] HUD, scoreboard and boss bar styling
-- [ ] Sounds
+- [x] Java display transforms for 3D items
+- [x] Scoreboard and boss bar styling
+- [x] Sounds
+- [x] Menu preview on Bedrock's real chest layout
+- [ ] Checked on a Bedrock client: menus, 3D items in the hand, glyph boss bars
 - [ ] Public release
 
 # 🚀 Getting started
@@ -163,6 +174,8 @@ Kiln builds on [GeyserMC](https://geysermc.org/), whose own pack showed how a ma
 title can switch a Bedrock screen, and on the
 [Bedrock Wiki](https://wiki.bedrock.dev/) and Mojang's
 [bedrock-samples](https://github.com/Mojang/bedrock-samples) for how JSON UI and glyph pages work.
+The offsets that hold 3D items in a Bedrock hand where Java holds them are the values the
+[java2bedrock](https://github.com/Kas-tle/java2bedrock.sh) converter measured in game.
 
 # 📄 License
 

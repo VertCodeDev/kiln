@@ -24,3 +24,12 @@ bedrock:
 The build writes `<id>-<version>.geyser.json` next to the packs: Geyser's own item mappings
 (format 2). `kiln-geyser` registers them through Geyser's API, or copy the file into Geyser's
 `custom_mappings/` when you do not use the extension.
+
+## Held in the hand
+
+A 3D item is held where its Java model's `display` block says, for the right and left hand in first
+and third person and on the head. Kiln turns each into an animation on the item's attachable and
+picks the right one with Bedrock's `c.is_first_person` and `c.item_slot`; on the head the item is
+hidden in first person, as on Java. The offsets that bring Bedrock's hand to where Java holds an
+item are the values the open source java2bedrock converter measured in game. `gui`, `ground` and
+`fixed` have no Bedrock equivalent and are not used.

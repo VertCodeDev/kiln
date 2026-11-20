@@ -19,7 +19,17 @@ menus:
     # layer: 0
 ```
 
-The order of `menus:` decides each menu's marker, so add new menus at the end. Placement is tuned
-by eye on a Bedrock client: `kiln build` says where it put each background, and `offset` moves it.
+The order of `menus:` decides each menu's marker, so add new menus at the end.
+
+## Placement
+
+Without an `offset`, the background starts at the screen's left edge, at the height Java draws the
+glyph, moved down 3 pixels: Bedrock's chest grid sits 4 pixels lower than Java's, its inventory 3
+and its hotbar 2 (read from Bedrock's own `chest_screen.json` and `ui_common.json`), so 3 lines every
+slot up within a pixel.
+
+`kiln preview` draws each menu's background over Bedrock's chest screen at its real size, with the
+slots where Bedrock puts them, into `build/kiln/menus/<id>.png`. Check it there, set `offset` if the
+art is drawn for different slots, and confirm on a Bedrock client.
 The backgrounds go into `chest_panel`, one level below the keys Geyser's own pack changes, so the
 two packs work side by side.

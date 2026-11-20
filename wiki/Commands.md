@@ -4,7 +4,8 @@
 kiln init --id <id>        a kiln.yml and an empty pack folder
 kiln build                 the generate steps, then both packs into build/kiln/
 kiln check                 build without generating and list every problem, notes included
-kiln preview               every glyph as Java draws it next to its Bedrock cell, in build/kiln/preview.png
+kiln preview               every glyph next to its Bedrock cell (build/kiln/preview.png), and every menu
+                           over Bedrock's chest screen (build/kiln/menus/<id>.png)
 kiln publish [--dry-run]   build, upload both packs, update the index
 ```
 
