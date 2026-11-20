@@ -1,0 +1,16 @@
+[versions]
+java = "25"
+jspecify = "1.0.0"
+snakeyaml = "2.3"
+gson = "2.13.2"
+picocli = "4.7.7"
+junit = "5.12.1"
+junit-platform = "1.12.1"
+
+[libraries]
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
