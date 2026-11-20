@@ -52,6 +52,7 @@ public final class BedrockMenus {
     private static final String HEX = "0123456789abcdef";
     private static final int TITLE_X = 8;
     private static final int TITLE_Y = 6;
+    private static final int BEDROCK_SLOT_DROP = 3;
 
     private BedrockMenus() {
     }
@@ -190,7 +191,17 @@ public final class BedrockMenus {
         return variables;
     }
 
-    private static Optional<MenuBackground> background(final PackTree tree, final MenuSettings menu, final FontArt art, final List<Issue> issues) {
+    /**
+     * Work out a menu's background: its own picture, or the art of the glyph its match starts with,
+     * placed where Java draws it unless {@code offset} says otherwise.
+     *
+     * @param tree the merged pack
+     * @param menu the menu
+     * @param art every glyph of the default font
+     * @param issues where to note a background that could not be found
+     * @return the background, or empty when there is none
+     */
+    public static Optional<MenuBackground> background(final PackTree tree, final MenuSettings menu, final FontArt art, final List<Issue> issues) {
         if (menu.background().isPresent()) {
             Optional<byte[]> bytes = tree.file(menu.background().get());
             if (bytes.isEmpty()) {
@@ -219,10 +230,13 @@ public final class BedrockMenus {
         Glyph menuGlyph = glyph.get();
         int width = menuGlyph.renderWidth();
         int height = menuGlyph.height();
-        int[] offset = menu.offset().orElse(new int[] {0, TITLE_Y + 7 - menuGlyph.ascent()});
+        // Bedrock's grids sit lower than Java's: the chest grid 4 pixels, the inventory 3 and the
+        // hotbar 2 (from Bedrock's chest_screen.json and ui_common.json), so 3 down lines every slot
+        // up within a pixel.
+        int[] offset = menu.offset().orElse(new int[] {0, TITLE_Y + 7 - menuGlyph.ascent() + BEDROCK_SLOT_DROP});
         if (menu.offset().isEmpty()) {
             issues.add(Issue.note("menus." + menu.id(), "no offset set: the background starts at the screen's left edge, " + offset[1]
-                + " pixels down, where Java draws the glyph after its shift back of " + TITLE_X + "; check it on a Bedrock client"));
+                + " pixels down, where Java draws the glyph after its shift back of " + TITLE_X + " and Bedrock's slots sit; check kiln preview"));
         }
 
         return Optional.of(new MenuBackground(scale(menuGlyph.art(), width, height), width, height, offset[0], offset[1]));

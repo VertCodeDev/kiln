@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 
 import javax.imageio.ImageIO;
@@ -21,16 +22,21 @@ import picocli.CommandLine.Mixin;
 import dev.vertcode.kiln.bedrock.GlyphPages;
 import dev.vertcode.kiln.check.Issue;
 import dev.vertcode.kiln.config.KilnConfig;
+import dev.vertcode.kiln.config.MenuSettings;
+import dev.vertcode.kiln.font.FontArt;
 import dev.vertcode.kiln.font.Glyph;
 import dev.vertcode.kiln.font.JavaFonts;
+import dev.vertcode.kiln.menu.BedrockMenus;
+import dev.vertcode.kiln.menu.MenuBackground;
 import dev.vertcode.kiln.pack.PackTree;
 
 /**
  * {@code kiln preview}: one picture with every glyph as Java draws it next to its cell on the
- * Bedrock page, so a glyph that will not fit or sits wrong shows up before anyone joins.
+ * Bedrock page, and one picture per menu with its background over Bedrock's chest screen, so a
+ * glyph or a background that sits wrong shows up before anyone joins.
  */
 @NullMarked
-@Command(name = "preview", description = "Draw every glyph, Java next to Bedrock, into build/kiln/preview.png.")
+@Command(name = "preview", description = "Draw every glyph, Java next to Bedrock, and every menu over the Bedrock chest screen, into build/kiln/.")
 public final class PreviewCommand implements Callable<Integer> {
 
     private static final int SCALE = 4;
@@ -45,17 +51,29 @@ public final class PreviewCommand implements Callable<Integer> {
         List<Issue> issues = new ArrayList<>();
         PackTree tree = PackTree.read(config.sources(), new ArrayList<>());
         List<Glyph> glyphs = JavaFonts.read(tree, issues);
+        Files.createDirectories(config.buildFolder());
         if (glyphs.isEmpty()) {
             System.out.println(Output.yellow("The pack has no glyphs in " + JavaFonts.DEFAULT_FONT + " to preview."));
-            return 0;
+        } else {
+            Map<Integer, BufferedImage> pages = GlyphPages.build(glyphs, config.bedrock(), issues);
+            Path out = config.buildFolder().resolve("preview.png");
+            ImageIO.write(this.draw(glyphs, pages, config), "png", out.toFile());
+            System.out.println(Output.green("Wrote " + out));
         }
 
-        Map<Integer, BufferedImage> pages = GlyphPages.build(glyphs, config.bedrock(), issues);
-        BufferedImage sheet = this.draw(glyphs, pages, config);
-        Path out = config.buildFolder().resolve("preview.png");
-        Files.createDirectories(out.getParent());
-        ImageIO.write(sheet, "png", out.toFile());
-        System.out.println(Output.green("Wrote " + out));
+        FontArt art = JavaFonts.art(tree);
+        for (MenuSettings menu : config.menus()) {
+            Optional<MenuBackground> background = BedrockMenus.background(tree, menu, art, issues);
+            if (background.isEmpty()) {
+                continue;
+            }
+
+            Path out = config.buildFolder().resolve("menus").resolve(menu.id() + ".png");
+            Files.createDirectories(out.getParent());
+            ImageIO.write(MenuPreview.draw(menu.id(), background.get()), "png", out.toFile());
+            System.out.println(Output.green("Wrote " + out));
+        }
+
         return 0;
     }
 
