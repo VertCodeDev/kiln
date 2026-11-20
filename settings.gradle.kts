@@ -12,6 +12,22 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         mavenCentral()
+        maven("https://repo.papermc.io/repository/maven-public/") {
+            content {
+                includeGroup("io.papermc.paper")
+                includeGroup("net.md-5")
+            }
+        }
+        maven("https://libraries.minecraft.net/") {
+            content {
+                includeGroup("com.mojang")
+            }
+        }
+        maven("https://repo.codemc.io/repository/maven-releases/") {
+            content {
+                includeGroup("com.github.retrooper")
+            }
+        }
         maven("https://repo.opencollab.dev/main/") {
             content {
                 includeGroupByRegex("org\\.geysermc.*")
@@ -23,4 +39,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "kiln"
 
-include("kiln-core", "kiln-cli", "kiln-geyser")
+include("kiln-core", "kiln-cli", "kiln-geyser", "kiln-paper")

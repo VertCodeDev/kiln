@@ -1,0 +1,11 @@
+# Kiln for Paper: puts each menu's marker in front of its title for Bedrock players, so the Bedrock
+# pack Kiln built draws the menu's background. Java players see nothing change.
+
+# Where the index is: the public URL of the packs.json kiln publish writes, or a file path.
+index: ""
+
+# The pack whose menus this server uses, by its id in the index.
+pack: ""
+
+# How long to wait for the index and the menus file.
+timeout-seconds: 15
