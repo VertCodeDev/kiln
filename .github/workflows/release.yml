@@ -1,0 +1,27 @@
+name: Release
+
+# Push a tag such as v0.2.0 and this builds kiln.jar and attaches it to a GitHub release, where
+# other repositories' workflows download it with `gh release download -R VertCodeDev/kiln`.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: ./gradlew build -Pversion="${GITHUB_REF_NAME#v}"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" kiln-cli/build/libs/kiln.jar --generate-notes
