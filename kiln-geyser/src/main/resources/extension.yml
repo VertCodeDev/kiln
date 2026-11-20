@@ -1,0 +1,6 @@
+id: kiln
+name: Kiln
+main: dev.vertcode.kiln.geyser.KilnExtension
+api: 2.11.0
+version: '${version}'
+authors: [VertCode Development]

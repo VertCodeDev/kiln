@@ -1,0 +1,17 @@
+# Kiln for Geyser: loads the Bedrock packs kiln publish uploaded, so no pack is copied by hand.
+
+# Where the index is: the public URL of the packs.json kiln publish writes, or a file path.
+index: ""
+
+# Which packs Bedrock players get, by their id in the index. Empty gives every pack in the index
+# that has a Bedrock pack. Geyser hands Bedrock players their packs once, when they join, so list
+# every pack the servers behind this Geyser use.
+packs: []
+
+# Where the packs sit among Bedrock's packs: highest, high, normal, low or lowest. A higher pack wins
+# a file two packs both have. With Hyperion's extension installed Kiln uses low, so Hyperion's model
+# pack wins; set it here to choose yourself.
+priority: auto
+
+# How long to wait for the index and each pack before using the copies from the last start.
+timeout-seconds: 15

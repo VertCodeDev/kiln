@@ -12,9 +12,15 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         mavenCentral()
+        maven("https://repo.opencollab.dev/main/") {
+            content {
+                includeGroupByRegex("org\\.geysermc.*")
+                includeGroupByRegex("org\\.cloudburstmc.*")
+            }
+        }
     }
 }
 
 rootProject.name = "kiln"
 
-include("kiln-core", "kiln-cli")
+include("kiln-core", "kiln-cli", "kiln-geyser")
