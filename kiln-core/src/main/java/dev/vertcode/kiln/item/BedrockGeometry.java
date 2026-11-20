@@ -9,6 +9,7 @@ import java.util.Optional;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import dev.vertcode.kiln.pack.PackTree;
 
@@ -77,12 +78,17 @@ public record BedrockGeometry(JsonObject geometry, BufferedImage texture) {
             cubes.add(cube(model, element, textures, offsets));
         }
 
-        JsonObject bone = new JsonObject();
-        bone.addProperty("name", "kiln");
-        bone.add("pivot", vector(0, 0, 0));
-        bone.add("cubes", cubes);
+        // A chain of bones, so a display transform can turn about x, then y, then z the way Java
+        // does, with the outer bone bound to the hand or head the item is in.
         JsonArray bones = new JsonArray();
-        bones.add(bone);
+        JsonObject root = bone("kiln", null);
+        root.addProperty("binding", "c.item_slot == 'head' ? 'head' : q.item_slot_to_bone_name(c.item_slot)");
+        bones.add(root);
+        bones.add(bone("kiln_x", "kiln"));
+        bones.add(bone("kiln_y", "kiln_x"));
+        JsonObject inner = bone("kiln_z", "kiln_y");
+        inner.add("cubes", cubes);
+        bones.add(inner);
 
         JsonObject description = new JsonObject();
         description.addProperty("identifier", identifier);
@@ -144,6 +150,17 @@ public record BedrockGeometry(JsonObject geometry, BufferedImage texture) {
 
         cube.add("uv", faces);
         return cube;
+    }
+
+    private static JsonObject bone(final String name, final @Nullable String parent) {
+        JsonObject bone = new JsonObject();
+        bone.addProperty("name", name);
+        if (parent != null) {
+            bone.addProperty("parent", parent);
+        }
+
+        bone.add("pivot", vector(0, 8, 0));
+        return bone;
     }
 
     private static String bedrockFace(final String java) {

@@ -27,9 +27,18 @@ import dev.vertcode.kiln.pack.PackTree;
  * @param elements the cubes, empty for a flat model
  * @param flat whether the model is a flat item
  * @param handheld whether it is held like a tool
+ * @param display how it is placed in each context ({@code thirdperson_righthand}, {@code head},
+ *     ...), the nearest model in the parent chain winning each context
  */
 @NullMarked
-public record JavaModel(String id, Map<String, String> textures, List<ModelElement> elements, boolean flat, boolean handheld) {
+public record JavaModel(
+    String id,
+    Map<String, String> textures,
+    List<ModelElement> elements,
+    boolean flat,
+    boolean handheld,
+    Map<String, DisplayTransform> display
+) {
 
     private static final Set<String> FLAT_ROOTS = Set.of("minecraft:item/generated", "minecraft:builtin/generated", "item/generated", "builtin/generated");
     private static final Set<String> HANDHELD = Set.of("minecraft:item/handheld", "item/handheld", "minecraft:item/handheld_rod", "item/handheld_rod");
@@ -43,6 +52,7 @@ public record JavaModel(String id, Map<String, String> textures, List<ModelEleme
      */
     public static Optional<JavaModel> read(final PackTree tree, final String id) {
         Map<String, String> textures = new LinkedHashMap<>();
+        Map<String, DisplayTransform> display = new LinkedHashMap<>();
         List<ModelElement> elements = null;
         boolean flat = false;
         boolean handheld = false;
@@ -85,6 +95,12 @@ public record JavaModel(String id, Map<String, String> textures, List<ModelEleme
                 }
             }
 
+            if (model.has("display")) {
+                for (Map.Entry<String, JsonElement> context : model.getAsJsonObject("display").entrySet()) {
+                    display.putIfAbsent(context.getKey(), DisplayTransform.parse(context.getValue().getAsJsonObject()));
+                }
+            }
+
             if (elements == null && model.has("elements")) {
                 elements = parseElements(model.getAsJsonArray("elements"));
             }
@@ -98,7 +114,7 @@ public record JavaModel(String id, Map<String, String> textures, List<ModelEleme
         }
 
         boolean isFlat = flat && elements == null;
-        return Optional.of(new JavaModel(id, resolved, elements == null ? List.of() : elements, isFlat, handheld));
+        return Optional.of(new JavaModel(id, resolved, elements == null ? List.of() : elements, isFlat, handheld, Map.copyOf(display)));
     }
 
     /**

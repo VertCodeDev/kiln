@@ -24,7 +24,8 @@ import dev.vertcode.kiln.pack.PackTree;
 
 /**
  * Writes the Bedrock side of every custom item: its icon in {@code item_texture.json}, and for a 3D
- * model its geometry and an attachable so it is held as the model, not as a flat picture. It also
+ * model its geometry, an attachable so it is held as the model, not as a flat picture, and the
+ * animations that hold it where its Java {@code display} block says. It also
  * writes the Geyser item mappings (format 2), which tell Geyser which Bedrock item stands in for
  * which Java item model or {@code custom_model_data} number.
  */
@@ -126,6 +127,9 @@ public final class BedrockItems {
 
         String texturePath = "textures/kiln/models/" + item.fileName();
         files.put("models/entity/kiln/" + item.fileName() + ".geo.json", json(geometry.get().geometry()));
+        String animationPrefix = "animation.kiln." + item.fileName();
+        files.put("animations/kiln/" + item.fileName() + ".animation.json", json(HeldAnimations.build(animationPrefix, model)));
+        JsonObject[] held = HeldAnimations.attachableParts(animationPrefix);
         files.put(texturePath + ".png", png(geometry.get().texture()));
 
         JsonObject materials = new JsonObject();
@@ -145,6 +149,8 @@ public final class BedrockItems {
         description.add("textures", textures);
         description.add("geometry", geometries);
         description.add("render_controllers", controllers);
+        description.add("scripts", held[0]);
+        description.add("animations", held[1]);
         JsonObject body = new JsonObject();
         body.add("description", description);
         JsonObject attachable = new JsonObject();
