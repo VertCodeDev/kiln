@@ -11,5 +11,5 @@ kiln publish [--dry-run]   build, upload both packs, update the index
 
 Every command takes `-p <folder>` for a project that is not the current folder.
 
-Run it with `java -jar kiln.jar <command>` (Java 25). Build the jar with `./gradlew :kiln-cli:jar`;
-it lands in `kiln-cli/build/libs/kiln.jar`. A tag `v*` attaches it to a GitHub release.
+Run it with `java -jar kiln.jar <command>` (Java 25). Build the jar with `./gradlew :cli:jar`;
+it lands in `modules/cli/build/libs/kiln.jar`. A tag `v*` attaches it to a GitHub release.

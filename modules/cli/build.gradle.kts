@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":kiln-core"))
+    implementation(project(":core"))
     implementation(libs.picocli)
 }
 

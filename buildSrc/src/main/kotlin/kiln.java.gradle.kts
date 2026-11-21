@@ -8,6 +8,11 @@ val libs = the<VersionCatalogsExtension>().named("libs")
 group = rootProject.group
 version = rootProject.version
 
+// modules/core builds kiln-core-<version>.jar, as it did before the modules moved.
+base {
+    archivesName.set("kiln-${project.name}")
+}
+
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(libs.findVersion("java").get().requiredVersion))
 }

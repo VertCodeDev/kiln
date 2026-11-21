@@ -160,10 +160,10 @@ A tag `v*` attaches all three jars to a GitHub release.
 
 | Module | What it is | Jar |
 |---|---|---|
-| `kiln-core` | The engine: config, sources, both packs, items, menus, checks, storage, the index | |
-| `kiln-cli` | The `kiln` command | `kiln-cli/build/libs/kiln.jar` |
-| `kiln-geyser` | The Geyser extension: Bedrock packs and custom items | `kiln-geyser/build/libs/kiln-geyser.jar` |
-| `kiln-paper` | The Paper plugin: marks menu titles for Bedrock players | `kiln-paper/build/libs/kiln-paper.jar` |
+| `modules/core` | The engine: config, sources, both packs, items, menus, checks, storage, the index | |
+| `modules/cli` | The `kiln` command | `modules/cli/build/libs/kiln.jar` |
+| `modules/geyser` | The Geyser extension: Bedrock packs and custom items | `modules/geyser/build/libs/kiln-geyser.jar` |
+| `modules/paper` | The Paper plugin: marks menu titles for Bedrock players | `modules/paper/build/libs/kiln-paper.jar` |
 
 # 🤝 Contributing
 
