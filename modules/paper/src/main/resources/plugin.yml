@@ -3,14 +3,14 @@ version: '${version}'
 main: dev.vertcode.kiln.paper.KilnPaperPlugin
 api-version: '1.21'
 folia-supported: true
-description: Makes menus look on Bedrock the way they do on Java, with the pack Kiln built.
+description: Sends the pack Kiln published, and makes menus look on Bedrock the way they do on Java.
 authors: [VertCode Development]
 depend: [packetevents]
 softdepend: [floodgate]
 commands:
   kiln:
-    description: Read the menus again after a publish.
-    usage: /kiln reload
+    description: Read the index again after a publish, or offer the current pack to everybody online.
+    usage: /kiln [reload|push]
     permission: kiln.admin
 permissions:
   kiln.admin:

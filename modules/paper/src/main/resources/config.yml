@@ -1,11 +1,29 @@
-# Kiln for Paper: puts each menu's marker in front of its title for Bedrock players, so the Bedrock
-# pack Kiln built draws the menu's background. Java players see nothing change.
+# Kiln for Paper: sends players the Java pack Kiln published, and puts each menu's marker in front of
+# its title for Bedrock players, so the Bedrock pack draws the menu's background.
 
 # Where the index is: the public URL of the packs.json kiln publish writes, or a file path.
 index: ""
 
-# The pack whose menus this server uses, by its id in the index.
+# The pack this server wears and whose menus it uses, by its id in the index.
 pack: ""
 
 # How long to wait for the index and the menus file.
 timeout-seconds: 15
+
+# Sending the Java pack. Leave it off on a server behind a proxy that sends packs (kiln-velocity).
+send:
+  enabled: false
+  # Kick players who decline the pack or cannot download it.
+  required: false
+  # How long after a join the pack is offered. Sent at once, the pack screen can come up under the
+  # "Loading terrain" screen and be thrown away with it.
+  delay-seconds: 3
+  # How often to read the index again to find a new publish. 0 reads it only on /kiln reload.
+  check-minutes: 5
+  # Offer a new build to everybody online as soon as it is found. Off waits for /kiln push.
+  push-on-change: true
+  # MiniMessage text.
+  messages:
+    prompt: "<white>This server needs its resource pack for its items and menus.</white>"
+    declined: "<red>You need the server resource pack to play.</red><newline><gray>Edit this server in your server list, set <white>Server Resource Packs</white> to <white>Enabled</white> and join again.</gray>"
+    failed: "<red>Your game could not download the server resource pack.</red><newline><gray>Join again to retry.</gray>"

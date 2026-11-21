@@ -1,10 +1,18 @@
 package dev.vertcode.kiln.paper;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import dev.vertcode.kiln.common.IndexReader;
+import dev.vertcode.kiln.common.JavaPack;
+import dev.vertcode.kiln.common.KilnLog;
+import dev.vertcode.kiln.common.PackCatalog;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -12,43 +20,91 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Kiln for Paper: reads a pack's menus from the index and marks their titles for Bedrock players,
- * so the Bedrock pack draws their backgrounds. {@code /kiln reload} reads them again after a
- * publish. Works on Paper, Folia and Canvas: the only work off the packet thread is the download, on
- * the async scheduler.
+ * Kiln for Paper: sends players the Java pack Kiln published, and marks menu titles for Bedrock
+ * players so the Bedrock pack draws their backgrounds. Both come from the index. {@code /kiln
+ * reload} reads it again after a publish, and a timed check finds a publish by itself. Works on
+ * Paper, Folia and Canvas: network work runs on the async scheduler, and anything that touches a
+ * player on that player's own scheduler.
  */
 @NullMarked
 public final class KilnPaperPlugin extends JavaPlugin {
 
+    private static final String CACHE_FILE = "index-cache.json";
     private static final String NOT_SET = "Set index and pack in config.yml, then run /kiln reload";
     private static final String LOADED = "Marking %d menu(s) of %s for Bedrock players";
     private static final String FAILED = "Could not read the menus of %s (%s); titles stay as they are";
+    private static final String NO_JAVA_PACK = "The index has no Java pack %s, so none is sent";
+    private static final String SENDING = "Sending %s %s (%s)";
+    private static final String NEW_BUILD = "Found %s %s (%s), offering it to %d online player(s)";
+    private static final String USAGE = "/kiln [reload|push]";
 
     private volatile MenuMarks marks = MenuMarks.NONE;
     private TitleListener listener = new TitleListener(() -> MenuMarks.NONE, new BedrockPlayers());
+    private @Nullable PackSender sender;
+    private @Nullable PackCatalog catalog;
+    private @Nullable ScheduledTask check;
 
     @Override
     public void onEnable() {
         this.saveDefaultConfig();
-        this.listener = new TitleListener(() -> this.marks, new BedrockPlayers());
+        BedrockPlayers bedrock = new BedrockPlayers();
+        this.listener = new TitleListener(() -> this.marks, bedrock);
         PacketEvents.getAPI().getEventManager().registerListener(this.listener);
+
+        KilnLog log = new KilnLog() {
+            @Override
+            public void info(final String message) {
+                KilnPaperPlugin.this.getLogger().info(message);
+            }
+
+            @Override
+            public void warn(final String message) {
+                KilnPaperPlugin.this.getLogger().warning(message);
+            }
+        };
+        this.catalog = new PackCatalog(this.getDataFolder().toPath().resolve(CACHE_FILE), log);
+        this.sender = new PackSender(this, bedrock);
+        this.getServer().getPluginManager().registerEvents(new PackListener(this.sender), this);
+
+        String index = this.getConfig().getString("index", "");
+        String pack = this.getConfig().getString("pack", "");
+        if (index != null && !index.isBlank() && pack != null) {
+            // The copy on disk first, so the first joins get a pack even while the storage is down.
+            this.catalog.loadCache(IndexReader.location(index));
+            this.sender.use(this.catalog.index(), pack, SendSettings.read(this.getConfig()));
+        }
+
         this.reload(null);
     }
 
     @Override
     public void onDisable() {
         PacketEvents.getAPI().getEventManager().unregisterListener(this.listener);
+        if (this.check != null) {
+            this.check.cancel();
+        }
+
+        if (this.catalog != null) {
+            this.catalog.close();
+        }
     }
 
     @Override
     public boolean onCommand(final CommandSender sender, final Command command, final String label, final String[] arguments) {
-        if (arguments.length != 1 || !"reload".equalsIgnoreCase(arguments[0])) {
-            sender.sendMessage("/kiln reload");
-            return true;
+        String leaf = arguments.length == 1 ? arguments[0].toLowerCase(Locale.ROOT) : "";
+        switch (leaf) {
+            case "reload" -> {
+                sender.sendMessage("Reading the index again...");
+                this.reload(sender);
+            }
+            case "push" -> {
+                PackSender packs = this.sender;
+                int players = packs == null ? 0 : packs.push();
+                sender.sendMessage("Offering the current pack to " + players + " online player(s) who are behind.");
+            }
+            default -> sender.sendMessage(USAGE);
         }
 
-        sender.sendMessage("Reading the menus again...");
-        this.reload(sender);
         return true;
     }
 
@@ -57,23 +113,84 @@ public final class KilnPaperPlugin extends JavaPlugin {
         String index = this.getConfig().getString("index", "");
         String pack = this.getConfig().getString("pack", "");
         Duration timeout = Duration.ofSeconds(this.getConfig().getInt("timeout-seconds", 15));
+        SendSettings settings = SendSettings.read(this.getConfig());
         if (index == null || index.isBlank() || pack == null || pack.isBlank()) {
             this.getLogger().warning(NOT_SET);
             this.tell(sender, NOT_SET);
             return;
         }
 
-        this.getServer().getAsyncScheduler().runDelayed(this, task -> {
-            try {
-                MenuMarks loaded = new MenuLoader(timeout).load(index, pack);
-                this.marks = loaded;
-                this.getLogger().info(String.format(LOADED, loaded.size(), pack));
-                this.tell(sender, String.format(LOADED, loaded.size(), pack));
-            } catch (final IOException | RuntimeException exception) {
-                this.getLogger().warning(String.format(FAILED, pack, exception.getMessage()));
-                this.tell(sender, String.format(FAILED, pack, exception.getMessage()));
-            }
-        }, 1, TimeUnit.MILLISECONDS);
+        this.schedule(index, pack, timeout, settings);
+        this.getServer().getAsyncScheduler().runNow(this, task -> {
+            this.readMenus(index, pack, timeout, sender);
+            this.readPacks(index, pack, timeout, settings, sender);
+        });
+    }
+
+    private void readMenus(final String index, final String pack, final Duration timeout, final @Nullable CommandSender sender) {
+        try {
+            MenuMarks loaded = new MenuLoader(timeout).load(index, pack);
+            this.marks = loaded;
+            this.getLogger().info(String.format(LOADED, loaded.size(), pack));
+            this.tell(sender, String.format(LOADED, loaded.size(), pack));
+        } catch (final IOException | RuntimeException exception) {
+            this.getLogger().warning(String.format(FAILED, pack, exception.getMessage()));
+            this.tell(sender, String.format(FAILED, pack, exception.getMessage()));
+        }
+    }
+
+    /**
+     * Read the index for the Java pack and hand it to the sender. Blocking: runs on the async
+     * scheduler.
+     */
+    private void readPacks(final String index, final String pack, final Duration timeout, final SendSettings settings, final @Nullable CommandSender sender) {
+        PackCatalog packs = this.catalog;
+        PackSender sending = this.sender;
+        if (packs == null || sending == null) {
+            return;
+        }
+
+        URI location = IndexReader.location(index);
+        JavaPack before = sending.current();
+        packs.refresh(location, timeout);
+        sending.use(packs.index(), pack, settings);
+        if (!settings.enabled()) {
+            return;
+        }
+
+        JavaPack now = sending.current();
+        if (now == null) {
+            this.getLogger().warning(String.format(NO_JAVA_PACK, pack));
+            this.tell(sender, String.format(NO_JAVA_PACK, pack));
+            return;
+        }
+
+        boolean changed = before != null && !Objects.equals(before.sha1(), now.sha1());
+        if (changed && settings.pushOnChange()) {
+            int players = sending.push();
+            this.getLogger().info(String.format(NEW_BUILD, now.id(), now.version(), now.shortHash(), players));
+            this.tell(sender, String.format(NEW_BUILD, now.id(), now.version(), now.shortHash(), players));
+        } else if (before == null || changed) {
+            this.getLogger().info(String.format(SENDING, now.id(), now.version(), now.shortHash()));
+            this.tell(sender, String.format(SENDING, now.id(), now.version(), now.shortHash()));
+        }
+    }
+
+    /**
+     * Look for a new publish every {@code send.check-minutes}, on the async scheduler.
+     */
+    private void schedule(final String index, final String pack, final Duration timeout, final SendSettings settings) {
+        if (this.check != null) {
+            this.check.cancel();
+            this.check = null;
+        }
+
+        if (!settings.enabled() || settings.checkMinutes() <= 0) {
+            return;
+        }
+
+        long minutes = settings.checkMinutes();
+        this.check = this.getServer().getAsyncScheduler().runAtFixedRate(this, task -> this.readPacks(index, pack, timeout, settings, null), minutes, minutes, TimeUnit.MINUTES);
     }
 
     private void tell(final @Nullable CommandSender sender, final String message) {
