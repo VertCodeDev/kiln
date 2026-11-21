@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v0.2.0 and this builds kiln.jar, kiln-geyser.jar and kiln-paper.jar and attaches them to a GitHub release, where
+# Push a tag such as v0.2.0 and this builds kiln.jar, kiln-geyser.jar, kiln-paper.jar and kiln-velocity.jar and attaches them to a GitHub release, where
 # other repositories' workflows download it with `gh release download -R VertCodeDev/kiln`.
 on:
   push:
@@ -24,4 +24,4 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" modules/cli/build/libs/kiln.jar modules/geyser/build/libs/kiln-geyser.jar modules/paper/build/libs/kiln-paper.jar --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" modules/cli/build/libs/kiln.jar modules/geyser/build/libs/kiln-geyser.jar modules/paper/build/libs/kiln-paper.jar modules/velocity/build/libs/kiln-velocity.jar --generate-notes

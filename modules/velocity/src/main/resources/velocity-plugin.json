@@ -1,0 +1,9 @@
+{
+  "id": "kiln",
+  "name": "Kiln",
+  "version": "${version}",
+  "description": "Hands every player the pack Kiln published for the server they are on.",
+  "authors": ["VertCode Development"],
+  "dependencies": [{"id": "floodgate", "optional": true}],
+  "main": "dev.vertcode.kiln.velocity.KilnVelocityPlugin"
+}

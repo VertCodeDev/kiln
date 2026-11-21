@@ -15,6 +15,7 @@ dependencyResolutionManagement {
         maven("https://repo.papermc.io/repository/maven-public/") {
             content {
                 includeGroup("io.papermc.paper")
+                includeGroup("com.velocitypowered")
                 includeGroup("net.md-5")
             }
         }
@@ -40,7 +41,7 @@ dependencyResolutionManagement {
 rootProject.name = "kiln"
 
 // Every module lives in modules/<name> and is the project :<name>.
-listOf("core", "cli", "common", "geyser", "paper").forEach { name ->
+listOf("core", "cli", "common", "geyser", "paper", "velocity").forEach { name ->
     include(name)
     project(":$name").projectDir = file("modules/$name")
 }

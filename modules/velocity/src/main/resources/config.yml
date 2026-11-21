@@ -1,0 +1,47 @@
+# Kiln for Velocity: hands every player the Java pack of the server they are on. Which server wears
+# which pack comes from the index kiln publish writes (each pack's servers: in its kiln.yml), not
+# from this file. After a publish: /vkiln reload (or wait for the timed check).
+
+# Where the index is: the public URL of the packs.json kiln publish writes. Empty sends no packs.
+index: ""
+timeout-seconds: 10
+
+# Kick players who decline the pack or whose client cannot download it.
+required: true
+
+offer:
+  # How long after a player lands on a server their pack is offered. Sent at once, the pack screen
+  # can come up under the "Loading terrain" screen and be thrown away with it.
+  delay-seconds: 3
+  # How long an offer may go without any answer, not even "accepted", before it is sent again.
+  retry-seconds: 15
+  # How often an unanswered offer is sent again.
+  retries: 3
+
+# How often to read the index again to find a new publish. 0 reads it only on /vkiln reload.
+check-minutes: 5
+# Offer a new build to everybody online as soon as it is found. Off waits for /vkiln push. A pack
+# reload freezes the client for a moment, so some servers would rather pick the time.
+push-on-change: false
+
+# /pack full and /pack compat let a player pick the compat build (no overlays) when the index has one.
+pack-command: true
+
+# Log every offer, removal and client answer.
+debug: false
+
+# MiniMessage text.
+messages:
+  prompt: "<white>This server needs its resource pack for its items and menus.</white><newline><gray>Accept it to play.</gray>"
+  declined: "<red>You need the server resource pack to play.</red><newline><gray>Edit this server in your server list, set <white>Server Resource Packs</white> to <white>Enabled</white> and join again.</gray>"
+  failed: "<red>Your game could not load the server resource pack.</red><newline><gray>Join again to retry. If it keeps failing, restart your game.</gray>"
+  to-compat: "<gray>Your game could not load the full pack, so you got the <white>compat</white> pack. Try the full one again with <white>/pack full</white>.</gray>"
+  choice:
+    usage: "<gray>You have the <white><build></white> pack. Switch with <white>/pack full</white> or <white>/pack compat</white>.</gray>"
+    full: "full"
+    compat: "compat"
+    to-full: "<green>Switching you to the full pack.</green>"
+    to-compat: "<green>Switching you to the compat pack.</green> <gray>Back with <white>/pack full</white>.</gray>"
+    already: "<gray>You already have the <white><build></white> pack.</gray>"
+    bedrock: "<gray>Bedrock gets its own pack, there is nothing to pick.</gray>"
+    no-pack: "<gray>This server sends no pack.</gray>"
