@@ -19,14 +19,20 @@ import dev.vertcode.kiln.pack.PackTree;
 
 /**
  * Draws the picture Bedrock shows for an item in the inventory. A flat item is its layers drawn on
- * top of each other. A 3D model is drawn the way Java's inventory shows a block: from above, the
- * top face lit, the two side faces darker, nearer cubes over farther ones.
+ * top of each other. A 3D model is drawn the way Java's inventory shows a block: Java's {@code gui}
+ * turn of 225 degrees shows the top, the east face on the left and the north face on the right (a
+ * furnace's front is its north face, and its icon shows it), so those three are drawn, the top
+ * lit, the sides darker, nearer cubes over farther ones. A model whose {@code gui} display turns it
+ * another way is turned the same way first.
  */
 @NullMarked
 public final class ItemIcons {
 
     /** The icon's width and height in pixels. */
     static final int ICON = 64;
+
+    /** How big Java's inventory draws a block, the size a full block fills the icon at. */
+    private static final double BLOCK_GUI_SCALE = 0.625;
 
     private ItemIcons() {
     }
@@ -70,6 +76,34 @@ public final class ItemIcons {
         }
     }
 
+    /**
+     * How many quarter turns, each taking north to east, bring the model from Java's usual
+     * inventory angle (225 degrees) to the one its {@code gui} display gives it, so the icon shows
+     * the side Java's inventory shows. An angle between quarter turns rounds to the nearest.
+     *
+     * @param model a 3D model
+     * @return the quarter turns, 0 to 3
+     */
+    static int turns(final JavaModel model) {
+        DisplayTransform gui = model.display().get("gui");
+        double yaw = gui == null || gui.rotation().isEmpty() ? 225 : gui.rotation().get()[1];
+        return (int) Math.floorMod(Math.round((225 - yaw) / 90.0), 4L);
+    }
+
+    /**
+     * @param model a 3D model
+     * @return the largest side of its {@code gui} display scale, Java's block size when it has none
+     */
+    static double guiScale(final JavaModel model) {
+        DisplayTransform gui = model.display().get("gui");
+        if (gui == null || gui.scale().isEmpty()) {
+            return BLOCK_GUI_SCALE;
+        }
+
+        double[] scale = gui.scale().get();
+        return Math.max(scale[0], Math.max(scale[1], scale[2]));
+    }
+
     private static Optional<BufferedImage> flat(final PackTree tree, final JavaModel model) {
         List<String> layers = model.layers();
         if (layers.isEmpty()) {
@@ -97,11 +131,13 @@ public final class ItemIcons {
     }
 
     private static Optional<BufferedImage> cubes(final PackTree tree, final JavaModel model) {
+        int turns = turns(model);
         List<IconFace> quads = new ArrayList<>();
         for (ModelElement element : model.elements()) {
             for (Map.Entry<String, ModelFace> face : element.faces().entrySet()) {
                 String direction = face.getKey();
-                if (!direction.equals("up") && !direction.equals("south") && !direction.equals("east")) {
+                String facing = IconFace.turned(direction, turns);
+                if (!facing.equals("up") && !facing.equals("north") && !facing.equals("east")) {
                     continue;
                 }
 
@@ -116,7 +152,7 @@ public final class ItemIcons {
                     return Optional.empty();
                 }
 
-                quads.add(new IconFace(element, direction, face.getValue(), texture.get()));
+                quads.add(new IconFace(element, direction, face.getValue(), texture.get(), turns));
             }
         }
 
@@ -129,8 +165,9 @@ public final class ItemIcons {
         BufferedImage icon = new BufferedImage(ICON, ICON, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = icon.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        // A full block spans 32 model pixels from its top corner to its bottom corner.
-        double scale = ICON / 32.0 * 0.96;
+        // A full block spans 32 model pixels from its top corner to its bottom corner, at Java's usual
+        // inventory size for a block (0.625); a model with its own gui scale is drawn that much bigger.
+        double scale = ICON / 32.0 * 0.96 * guiScale(model) / BLOCK_GUI_SCALE;
         for (IconFace quad : quads) {
             quad.draw(graphics, scale);
         }
