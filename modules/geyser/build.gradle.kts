@@ -13,6 +13,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 dependencies {
     compileOnly(libs.geyser.api)
+    implementation(project(":common"))
     implementation(libs.gson)
     implementation(libs.snakeyaml)
     testImplementation(libs.geyser.api)

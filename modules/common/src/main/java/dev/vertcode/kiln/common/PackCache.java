@@ -1,4 +1,4 @@
-package dev.vertcode.kiln.geyser;
+package dev.vertcode.kiln.common;
 
 import java.io.IOException;
 import java.nio.file.DirectoryStream;

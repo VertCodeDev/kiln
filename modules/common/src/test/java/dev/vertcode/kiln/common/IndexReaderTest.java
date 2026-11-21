@@ -1,4 +1,4 @@
-package dev.vertcode.kiln.geyser;
+package dev.vertcode.kiln.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

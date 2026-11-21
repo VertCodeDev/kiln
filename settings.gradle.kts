@@ -40,7 +40,7 @@ dependencyResolutionManagement {
 rootProject.name = "kiln"
 
 // Every module lives in modules/<name> and is the project :<name>.
-listOf("core", "cli", "geyser", "paper").forEach { name ->
+listOf("core", "cli", "common", "geyser", "paper").forEach { name ->
     include(name)
     project(":$name").projectDir = file("modules/$name")
 }

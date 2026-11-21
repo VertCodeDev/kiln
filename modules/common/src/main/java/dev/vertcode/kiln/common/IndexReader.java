@@ -1,4 +1,4 @@
-package dev.vertcode.kiln.geyser;
+package dev.vertcode.kiln.common;
 
 import java.io.IOException;
 import java.net.URI;
@@ -76,7 +76,8 @@ public final class IndexReader {
             return Files.readAllBytes(Path.of(location));
         }
 
-        HttpRequest request = HttpRequest.newBuilder(location).timeout(this.timeout).GET().build();
+        // The index is uploaded no-cache; the header also gets past a CDN that ignores that.
+        HttpRequest request = HttpRequest.newBuilder(location).timeout(this.timeout).header("Cache-Control", "no-cache").GET().build();
         try {
             HttpResponse<byte[]> response = this.client.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() / 100 != 2) {
