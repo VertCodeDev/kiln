@@ -23,9 +23,10 @@
 **Kiln** turns one folder of resource pack files and one `kiln.yml` into everything a server with
 Java and Bedrock players needs: a Java resource pack, a Bedrock resource pack, the item mappings
 Geyser needs, and an index that tells your proxy and Geyser which server wears which pack. One
-command builds it, one command publishes it, and nothing is ever copied into Geyser by hand.
+command builds it, one command publishes it, and Kiln's own plugins send it to players: nothing
+is ever copied into Geyser or a server by hand.
 
-It does five things:
+It does six things:
 
 | | |
 |---|---|
@@ -34,6 +35,7 @@ It does five things:
 | 🗡️ **Items** | Custom items and 3D models on Bedrock, with the Geyser mappings written for you |
 | 🖼️ **Menus** | Java menus with glyph backgrounds look the same on Bedrock |
 | 🔊 **Sounds and HUD** | Custom sounds play on Bedrock, and glyph boss bars and the sidebar look like Java's |
+| 🚚 **Sending** | The Java pack to every player from Velocity or Paper, the Bedrock pack through Geyser |
 
 ## 🚀 Why Kiln
 
@@ -44,10 +46,10 @@ Everything is designed around that:
   item icons and the Geyser mappings are worked out from it on every build.
 - **The same build, the same bytes.** Zips are sorted and stamped with one fixed time, so the same
   files always give the same SHA-1 and players never download a pack that did not change.
-- **Publish, not copy.** `kiln publish` uploads both packs and points the index at them; the proxy
-  and the Geyser extension pick them up from there.
-- **Never stuck.** The Geyser extension keeps the last good copy of every file, so Geyser still
-  starts with its pack when the storage is down.
+- **Publish, not copy.** `kiln publish` uploads both packs and points the index at them; the
+  Velocity plugin, the Paper plugin and the Geyser extension pick them up from there.
+- **Never stuck.** Every plugin keeps the last good copy of the index (and Geyser of every file),
+  so packs still go out when the storage is down.
 - **Storage is a choice.** A folder or any S3-compatible bucket (AWS, Cloudflare R2, MinIO) today,
   and a new kind is one class.
 - **Plays well with others.** Kiln's Bedrock menus sit next to Geyser's own pack, and with
@@ -95,6 +97,15 @@ Everything is designed around that:
 - The sidebar's score numbers hidden on Bedrock when Java hides them.
 - Glyph boss bars without the bar under them.
 
+### 🚚 Sending
+
+- `kiln-velocity` hands every player the pack of the server they are on, by each pack's `servers`.
+- `kiln-paper` sends the pack on a server without a proxy.
+- The same build is never sent twice; a new build replaces the old one, and a timed check finds a
+  publish by itself.
+- A client that cannot load the full pack gets the compat build.
+- Bedrock players get the Bedrock pack from `kiln-geyser`, never the Java one.
+
 ### 🧊 Hyperion
 
 - Optional: Hyperion's exported pack becomes the bottom layer of the Java pack.
@@ -114,6 +125,7 @@ Everything is designed around that:
 - [x] Scoreboard and boss bar styling
 - [x] Sounds
 - [x] Menu preview on Bedrock's real chest layout
+- [x] Sending the Java pack from Velocity and from Paper
 - [ ] Checked on a Bedrock client: menus, 3D items in the hand, glyph boss bars
 - [ ] Public release
 
@@ -130,8 +142,9 @@ To try it without a server's art, build the demo in [`examples/demo`](examples/d
 art in the "missing texture" style with a flat item, a 3D item, a legacy item, a tag glyph, a sound
 and a menu (`java -jar kiln.jar build -p examples/demo`).
 
-Then put `kiln-geyser.jar` in Geyser's `extensions/` and, for menus, `kiln-paper.jar` in your
-servers' `plugins/`, and point both at the index. The [wiki](wiki/Home.md) covers every command,
+Then point Kiln's plugins at the index: `kiln-velocity.jar` on the proxy sends the Java pack (or
+`kiln-paper.jar` with `send.enabled` on a server without a proxy), `kiln-geyser.jar` in Geyser's
+`extensions/` sends the Bedrock pack, and `kiln-paper.jar` on each server draws menus on Bedrock. The [wiki](wiki/Home.md) covers every command,
 every `kiln.yml` key and each part in detail.
 
 # 🖥️ Platforms
@@ -142,7 +155,7 @@ every `kiln.yml` key and each part in detail.
 | [Folia](https://papermc.io/downloads/folia) | ✅ `kiln-paper` |
 | [Canvas](https://canvasmc.io/) | ✅ `kiln-paper` |
 | [Geyser](https://geysermc.org/) (standalone, Velocity, Paper) | ✅ `kiln-geyser` |
-| Velocity and other proxies | ✅ read the index (Obsidian's proxy does) |
+| [Velocity](https://papermc.io/downloads/velocity) 3.4 and 4.x | ✅ `kiln-velocity` |
 | Spigot | ❌ `kiln-paper` uses Paper APIs |
 
 # 🛠️ Building
@@ -150,20 +163,22 @@ every `kiln.yml` key and each part in detail.
 [![](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/built-with/gradle_vector.svg)](https://gradle.org/)
 
 Building needs Java 25; the Gradle toolchain downloads it when it is missing. The command line runs
-on Java 25, the Geyser extension and the Paper plugin on Java 21 and later.
+on Java 25, the Geyser extension, the Paper plugin and the Velocity plugin on Java 21 and later.
 
 ```
 ./gradlew build
 ```
 
-A tag `v*` attaches all three jars to a GitHub release.
+A tag `v*` attaches all four jars to a GitHub release.
 
 | Module | What it is | Jar |
 |---|---|---|
 | `modules/core` | The engine: config, sources, both packs, items, menus, checks, storage, the index | |
 | `modules/cli` | The `kiln` command | `modules/cli/build/libs/kiln.jar` |
 | `modules/geyser` | The Geyser extension: Bedrock packs and custom items | `modules/geyser/build/libs/kiln-geyser.jar` |
-| `modules/paper` | The Paper plugin: marks menu titles for Bedrock players | `modules/paper/build/libs/kiln-paper.jar` |
+| `modules/common` | What the server plugins share: the index, the pack cache | |
+| `modules/paper` | The Paper plugin: sends the Java pack, marks menu titles for Bedrock players | `modules/paper/build/libs/kiln-paper.jar` |
+| `modules/velocity` | The Velocity plugin: sends each player the pack of their server | `modules/velocity/build/libs/kiln-velocity.jar` |
 
 # 🤝 Contributing
 

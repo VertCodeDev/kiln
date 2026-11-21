@@ -11,4 +11,5 @@
 | [Bedrock glyphs](Bedrock-Glyphs.md) | How glyphs are placed on Bedrock's glyph pages |
 | [The index](Index-Format.md) | The `packs.json` every proxy, Geyser and Paper server reads |
 | [Geyser extension](Geyser-Extension.md) | Installing and configuring `kiln-geyser` |
-| [Paper plugin](Paper-Plugin.md) | Installing and configuring `kiln-paper` |
+| [Paper plugin](Paper-Plugin.md) | Installing and configuring `kiln-paper`: sending the pack, menus |
+| [Velocity plugin](Velocity-Plugin.md) | Installing and configuring `kiln-velocity` |
