@@ -73,6 +73,7 @@ Everything is designed around that:
 - Each page gets the smallest cell that fits its widest glyph, so a rank tag stays one character.
 - Vertical placement tuned in game, with two settings to correct it after a Bedrock update.
 - `kiln preview` draws every glyph as Java draws it next to its Bedrock cell.
+- Every icon by name as `%kiln_icon_<id>%` through PlaceholderAPI, from `kiln-paper`.
 
 ### 🗡️ Items
 

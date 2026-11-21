@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -37,8 +38,13 @@ public final class KilnPaperPlugin extends JavaPlugin {
     private static final String SENDING = "Sending %s %s (%s)";
     private static final String NEW_BUILD = "Found %s %s (%s), offering it to %d online player(s)";
     private static final String USAGE = "/kiln [reload|push]";
+    private static final String ICONS_LOADED = "Offering %d icon(s) of %s as placeholders";
+    private static final String ICONS_FAILED = "Could not read the icons of %s (%s)";
 
     private volatile MenuMarks marks = MenuMarks.NONE;
+    private volatile Map<String, Icon> icons = Map.of();
+    private volatile String iconFallback = "";
+    private @Nullable IconExpansion expansion;
     private TitleListener listener = new TitleListener(() -> MenuMarks.NONE, new BedrockPlayers());
     private @Nullable PackSender sender;
     private @Nullable PackCatalog catalog;
@@ -74,11 +80,19 @@ public final class KilnPaperPlugin extends JavaPlugin {
             this.sender.use(this.catalog.index(), pack, SendSettings.read(this.getConfig()));
         }
 
+        if (this.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            this.hookPlaceholders(bedrock);
+        }
+
         this.reload(null);
     }
 
     @Override
     public void onDisable() {
+        if (this.expansion != null) {
+            this.expansion.unregister();
+        }
+
         PacketEvents.getAPI().getEventManager().unregisterListener(this.listener);
         if (this.check != null) {
             this.check.cancel();
@@ -120,9 +134,11 @@ public final class KilnPaperPlugin extends JavaPlugin {
             return;
         }
 
+        this.iconFallback = this.getConfig().getString("icons.fallback", "");
         this.schedule(index, pack, timeout, settings);
         this.getServer().getAsyncScheduler().runNow(this, task -> {
             this.readMenus(index, pack, timeout, sender);
+            this.readIcons(index, pack, timeout, sender);
             this.readPacks(index, pack, timeout, settings, sender);
         });
     }
@@ -136,6 +152,38 @@ public final class KilnPaperPlugin extends JavaPlugin {
         } catch (final IOException | RuntimeException exception) {
             this.getLogger().warning(String.format(FAILED, pack, exception.getMessage()));
             this.tell(sender, String.format(FAILED, pack, exception.getMessage()));
+        }
+    }
+
+    private void readIcons(final String index, final String pack, final Duration timeout, final @Nullable CommandSender sender) {
+        try {
+            Map<String, Icon> loaded = new IconLoader(timeout).load(index, pack);
+            this.icons = Map.copyOf(loaded);
+            this.getLogger().info(String.format(ICONS_LOADED, loaded.size(), pack));
+            this.tell(sender, String.format(ICONS_LOADED, loaded.size(), pack));
+        } catch (final IOException | RuntimeException exception) {
+            this.getLogger().warning(String.format(ICONS_FAILED, pack, exception.getMessage()));
+            this.tell(sender, String.format(ICONS_FAILED, pack, exception.getMessage()));
+        }
+    }
+
+    /**
+     * Register {@code %<identifier>_icon_<id>%} with PlaceholderAPI. Only called when it is
+     * installed, so its classes are never loaded without it.
+     */
+    private void hookPlaceholders(final BedrockPlayers bedrock) {
+        String identifier = this.getConfig().getString("icons.placeholder", "kiln");
+        PackSender packs = this.sender;
+        IconExpansion created = new IconExpansion(
+            identifier == null || identifier.isBlank() ? "kiln" : identifier,
+            this.getPluginMeta().getVersion(),
+            () -> this.icons,
+            player -> bedrock.is(player.getUniqueId()),
+            player -> packs != null && packs.withoutPack(player),
+            () -> this.iconFallback
+        );
+        if (created.register()) {
+            this.expansion = created;
         }
     }
 

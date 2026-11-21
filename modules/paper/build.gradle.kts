@@ -15,6 +15,7 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     compileOnly(libs.paper.api)
     compileOnly(libs.packetevents.spigot)
+    compileOnly(libs.placeholderapi)
     implementation(project(":common"))
     testImplementation(libs.paper.api)
 }

@@ -76,6 +76,14 @@ public final class PackSender {
     }
 
     /**
+     * @param player a player
+     * @return whether this server sends a pack and the player's client has not loaded it
+     */
+    public boolean withoutPack(final Player player) {
+        return this.settings.enabled() && this.current() != null && !this.worn.containsKey(player.getUniqueId());
+    }
+
+    /**
      * Offer a player the pack a few seconds from now, when their world is up.
      *
      * @param player a player who just joined

@@ -29,6 +29,11 @@ dependencyResolutionManagement {
                 includeGroup("com.github.retrooper")
             }
         }
+        maven("https://repo.extendedclip.com/content/repositories/placeholderapi/") {
+            content {
+                includeGroup("me.clip")
+            }
+        }
         maven("https://repo.opencollab.dev/main/") {
             content {
                 includeGroupByRegex("org\\.geysermc.*")

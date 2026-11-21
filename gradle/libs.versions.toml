@@ -8,6 +8,7 @@ geyser = "2.12.1-SNAPSHOT"
 paper = "1.21.4-R0.1-SNAPSHOT"
 velocity = "3.4.0-SNAPSHOT"
 packetevents = "2.14.0"
+placeholderapi = "2.12.2"
 shadow = "9.6.1"
 junit = "5.12.1"
 junit-platform = "1.12.1"
@@ -18,6 +19,7 @@ snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 packetevents-spigot = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
 geyser-api = { module = "org.geysermc.geyser:api", version.ref = "geyser" }

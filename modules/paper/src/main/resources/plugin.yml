@@ -6,7 +6,7 @@ folia-supported: true
 description: Sends the pack Kiln published, and makes menus look on Bedrock the way they do on Java.
 authors: [VertCode Development]
 depend: [packetevents]
-softdepend: [floodgate]
+softdepend: [floodgate, PlaceholderAPI]
 commands:
   kiln:
     description: Read the index again after a publish, or offer the current pack to everybody online.

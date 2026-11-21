@@ -10,6 +10,15 @@ pack: ""
 # How long to wait for the index and the menus file.
 timeout-seconds: 15
 
+# %kiln_icon_<id>% through PlaceholderAPI, when it is installed: the glyph of every icon in the
+# pack's font, named after its texture (font/icons/coin.png is coin). A Bedrock player gets the
+# fallback for an icon only Java draws, and so does a player who has not loaded the pack this
+# server sends.
+icons:
+  # What the placeholders start with: kiln gives %kiln_icon_coin%.
+  placeholder: kiln
+  fallback: ""
+
 # Sending the Java pack. Leave it off on a server behind a proxy that sends packs (kiln-velocity).
 send:
   enabled: false

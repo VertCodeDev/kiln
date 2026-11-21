@@ -1,11 +1,12 @@
 # Paper plugin
 
-`kiln-paper` does two things on a Paper, Folia or Canvas server:
+`kiln-paper` does three things on a Paper, Folia or Canvas server:
 
 - **Sends the Java pack** from the index to every player, for a server without a proxy. Behind
   Velocity, leave this off and let [`kiln-velocity`](Velocity-Plugin.md) send it.
 - **Marks menu titles** for Bedrock players, so the Bedrock pack draws menu backgrounds (see
   [Menus](Menus.md)).
+- **Offers the pack's icons** as `%kiln_icon_<id>%` through PlaceholderAPI, when it is installed.
 
 Put `kiln-paper.jar` in `plugins/` next to PacketEvents (Floodgate is used when it is there to tell
 Bedrock players apart). In `plugins/Kiln/config.yml`:
@@ -39,6 +40,23 @@ send:
   `declined` or `failed` message.
 - The last good index is kept in `index-cache.json`, so the server still sends a pack when it
   starts while the storage is down.
+
+## Icons
+
+Every build writes `icons.json`: each bitmap glyph of the default font, named after its texture
+(`font/icons/coin.png` is `coin`; a texture with several glyphs gives `name_1`, `name_2`...).
+With PlaceholderAPI installed, `%kiln_icon_coin%` is that glyph in any plugin that reads
+placeholders: a scoreboard, a tab list, chat formats, holograms.
+
+```yaml
+icons:
+  placeholder: kiln     # %kiln_icon_<id>%
+  fallback: ""          # what a player who cannot see the icon gets
+```
+
+A Bedrock player gets the fallback for an icon only Java draws (menu art, banners). When this
+server sends the pack, a player whose client has not loaded it gets the fallback too.
+`/kiln reload` reads the icons again.
 
 ## Commands
 
