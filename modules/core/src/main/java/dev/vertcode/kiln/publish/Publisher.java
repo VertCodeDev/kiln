@@ -72,6 +72,10 @@ public final class Publisher {
 
         PackIndex index = PackIndex.read(this.storage.get(this.settings.index()));
         index.put(id, this.settings.servers(), build.version().text(), java, bedrock, mappings, menus);
+        if (build.icons().isPresent()) {
+            index.putIcons(id, this.upload(build.icons().get(), "application/json", folder, dryRun));
+        }
+
         if (build.compat().isPresent()) {
             IndexFile compat = this.upload(build.compat().get(), "application/zip", folder, dryRun);
             index.put(id + "-compat", List.of(), build.version().text(), compat, Optional.empty(), Optional.empty(), Optional.empty());

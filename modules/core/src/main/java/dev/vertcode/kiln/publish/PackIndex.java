@@ -25,7 +25,8 @@ import org.jspecify.annotations.NullMarked;
  *       "java":    { "file": "demo/demo-1.0.14-a1b2c3d.zip", "sha1": "..." },
  *       "bedrock": { "file": "demo/demo-1.0.14-a1b2c3d.mcpack", "sha1": "...", "uuid": "..." },
  *       "geyser":  { "file": "demo/demo-1.0.14-a1b2c3d.geyser.json", "sha1": "..." },
- *       "menus":   { "file": "demo/demo-1.0.14-a1b2c3d.menus.json", "sha1": "..." }
+ *       "menus":   { "file": "demo/demo-1.0.14-a1b2c3d.menus.json", "sha1": "..." },
+ *       "icons":   { "file": "demo/demo-1.0.14-a1b2c3d.icons.json", "sha1": "..." }
  *     }
  *   }
  * }
@@ -109,6 +110,20 @@ public final class PackIndex {
         mappings.ifPresent(file -> pack.add("geyser", file.json()));
         menus.ifPresent(file -> pack.add("menus", file.json()));
         this.root.getAsJsonObject("packs").add(id, pack);
+    }
+
+    /**
+     * Add a pack's {@code icons.json}, the glyph names Kiln's Paper plugin offers as
+     * {@code %kiln_icon_<id>%}, to a pack {@link #put} already wrote.
+     *
+     * @param id the pack's id
+     * @param icons its {@code icons.json}
+     */
+    public void putIcons(final String id, final IndexFile icons) {
+        JsonObject pack = this.root.getAsJsonObject("packs").getAsJsonObject(id);
+        if (pack != null) {
+            pack.add("icons", icons.json());
+        }
     }
 
     /**

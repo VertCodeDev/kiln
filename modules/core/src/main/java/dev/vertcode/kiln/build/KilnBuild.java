@@ -20,6 +20,7 @@ import dev.vertcode.kiln.bedrock.BedrockPackBuilder;
 import dev.vertcode.kiln.check.Issue;
 import dev.vertcode.kiln.config.GenerateStep;
 import dev.vertcode.kiln.config.KilnConfig;
+import dev.vertcode.kiln.font.IconList;
 import dev.vertcode.kiln.java.JavaPackBuilder;
 import dev.vertcode.kiln.pack.PackTree;
 import dev.vertcode.kiln.pack.PackVersion;
@@ -75,6 +76,13 @@ public final class KilnBuild {
         BuiltPack java = this.write(out.resolve(base + ".zip"), StableZip.write(javaFiles));
         this.log.accept("Java pack     " + java.name() + "  " + javaFiles.size() + " files  sha1 " + java.sha1());
 
+        Optional<BuiltPack> icons = Optional.empty();
+        Optional<byte[]> iconList = IconList.build(tree, this.config.bedrock().enabled(), issues);
+        if (iconList.isPresent()) {
+            icons = Optional.of(this.write(out.resolve(base + ".icons.json"), iconList.get()));
+            this.log.accept("Icons         " + icons.get().name());
+        }
+
         Optional<BuiltPack> compatPack = Optional.empty();
         if (compat) {
             Map<String, byte[]> plain = JavaPackBuilder.withoutOverlays(javaFiles);
@@ -101,7 +109,7 @@ public final class KilnBuild {
         }
 
         issues.sort(Comparator.comparing(Issue::level).reversed());
-        return new BuildResult(version, java, compatPack, bedrock, mappings, menus, List.copyOf(issues));
+        return new BuildResult(version, java, compatPack, bedrock, mappings, menus, icons, List.copyOf(issues));
     }
 
     private BuiltPack write(final Path file, final byte[] bytes) throws IOException {

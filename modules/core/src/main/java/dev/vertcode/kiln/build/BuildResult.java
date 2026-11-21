@@ -18,6 +18,7 @@ import dev.vertcode.kiln.pack.PackVersion;
  * @param bedrock the Bedrock pack, unless {@code bedrock.enabled} is off
  * @param mappings the Geyser item mappings, when the pack has custom items
  * @param menus the {@code menus.json} for Kiln's Paper plugin, when {@code kiln.yml} has menus
+ * @param icons the {@code icons.json} for Kiln's Paper plugin, when the font has bitmap glyphs
  * @param issues everything worth telling the user, errors first
  */
 @NullMarked
@@ -28,6 +29,7 @@ public record BuildResult(
     Optional<BuiltPack> bedrock,
     Optional<BuiltPack> mappings,
     Optional<BuiltPack> menus,
+    Optional<BuiltPack> icons,
     List<Issue> issues
 ) {
 
