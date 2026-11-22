@@ -1,5 +1,6 @@
 package dev.vertcode.kiln.paper;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +42,8 @@ public final class PackSender {
     private final Map<UUID, JavaPack> worn = new ConcurrentHashMap<>();
     private final Map<UUID, JavaPack> offered = new ConcurrentHashMap<>();
     private final Set<UUID> compat = ConcurrentHashMap.newKeySet();
+    // The last thing each client told the server about the pack, for the /kiln commands.
+    private final Map<UUID, Answer> answers = new ConcurrentHashMap<>();
 
     private volatile PackIndex index = PackIndex.EMPTY;
     private volatile String packId = "";
@@ -69,6 +72,23 @@ public final class PackSender {
     }
 
     /**
+     * @return how the pack is sent right now
+     */
+    public SendSettings settings() {
+        return this.settings;
+    }
+
+    /**
+     * @return whether the index has a compat build of the pack this server sends, for clients
+     *     that cannot load the normal one
+     */
+    public boolean hasCompat() {
+        JavaPack pack = this.current();
+
+        return pack != null && this.index.compatOf(pack).isPresent();
+    }
+
+    /**
      * @return the build this server sends now, or {@code null} when it sends none
      */
     public @Nullable JavaPack current() {
@@ -81,6 +101,49 @@ public final class PackSender {
      */
     public boolean withoutPack(final Player player) {
         return this.settings.enabled() && this.current() != null && !this.worn.containsKey(player.getUniqueId());
+    }
+
+    /**
+     * Say what the server knows about a player's pack right now.
+     *
+     * @param player an online player
+     * @return their state, the build it is about and since when
+     */
+    public PlayerPack status(final Player player) {
+        UUID playerId = player.getUniqueId();
+        boolean onCompat = this.compat.contains(playerId);
+        if (this.bedrock.is(playerId)) {
+            return new PlayerPack(PackState.BEDROCK, null, false, false, null);
+        }
+
+        JavaPack sent = this.current();
+        if (!this.settings.enabled() || sent == null) {
+            return new PlayerPack(PackState.OFF, null, false, onCompat, null);
+        }
+
+        Answer answer = this.answers.get(playerId);
+        if (answer == null) {
+            return new PlayerPack(PackState.WAITING, null, false, onCompat, null);
+        }
+
+        JavaPack wanted = this.wanted(playerId);
+        return new PlayerPack(answer.state(), answer.pack(), sameBuild(wanted == null ? sent : wanted, answer.pack()), onCompat, answer.at());
+    }
+
+    /**
+     * Offer a player the pack again from the start, whatever their client said before: it takes
+     * off what they wear and sends the prompt again. Runs on the player's thread.
+     *
+     * @param player the player
+     * @return whether a pack was offered
+     */
+    public boolean resend(final Player player) {
+        UUID playerId = player.getUniqueId();
+        this.takeOff(player, this.worn.get(playerId), this.worn);
+        this.takeOff(player, this.offered.get(playerId), this.offered);
+        this.answers.remove(playerId);
+
+        return this.offer(player);
     }
 
     /**
@@ -137,6 +200,7 @@ public final class PackSender {
         this.takeOff(player, current, this.worn);
         this.takeOff(player, pending, this.offered);
         this.offered.put(playerId, wanted);
+        this.note(playerId, PackState.OFFERED, wanted);
         player.sendResourcePacks(this.request(wanted));
         return true;
     }
@@ -153,19 +217,34 @@ public final class PackSender {
         UUID playerId = player.getUniqueId();
         PlayerResourcePackStatusEvent.Status status = event.getStatus();
         JavaPack pending = this.offered.get(playerId);
-        if (pending == null || !pending.clientId().equals(event.getID()) || isIntermediate(status)) {
+        if (pending == null || !pending.clientId().equals(event.getID())) {
+            return;
+        }
+
+        if (isIntermediate(status)) {
+            this.note(playerId, status == PlayerResourcePackStatusEvent.Status.ACCEPTED ? PackState.ACCEPTED : PackState.DOWNLOADED, pending);
             return;
         }
 
         this.offered.remove(playerId, pending);
         switch (status) {
-            case SUCCESSFULLY_LOADED -> this.worn.put(playerId, pending);
-            case FAILED_RELOAD -> this.toCompat(player, pending);
-            case DECLINED -> this.kickIfRequired(player, this.settings.declined());
-            case FAILED_DOWNLOAD, INVALID_URL -> this.kickIfRequired(player, this.settings.failed());
-            default -> {
-                // DISCARDED: the client dropped it, nothing to do.
+            case SUCCESSFULLY_LOADED -> {
+                this.worn.put(playerId, pending);
+                this.note(playerId, PackState.LOADED, pending);
             }
+            case FAILED_RELOAD -> {
+                this.note(playerId, PackState.FAILED_RELOAD, pending);
+                this.toCompat(player, pending);
+            }
+            case DECLINED -> {
+                this.note(playerId, PackState.DECLINED, pending);
+                this.kickIfRequired(player, this.settings.declined());
+            }
+            case FAILED_DOWNLOAD, INVALID_URL -> {
+                this.note(playerId, PackState.FAILED_DOWNLOAD, pending);
+                this.kickIfRequired(player, this.settings.failed());
+            }
+            default -> this.note(playerId, PackState.DISCARDED, pending);
         }
     }
 
@@ -178,6 +257,11 @@ public final class PackSender {
         this.worn.remove(playerId);
         this.offered.remove(playerId);
         this.compat.remove(playerId);
+        this.answers.remove(playerId);
+    }
+
+    private void note(final UUID playerId, final PackState state, final JavaPack pack) {
+        this.answers.put(playerId, new Answer(state, pack, Instant.now()));
     }
 
     private @Nullable JavaPack wanted(final UUID playerId) {
@@ -233,5 +317,15 @@ public final class PackSender {
 
     private static boolean sameBuild(final JavaPack wanted, final @Nullable JavaPack other) {
         return other != null && other.sha1().equals(wanted.sha1());
+    }
+
+    /**
+     * The last thing a client told the server about a build.
+     *
+     * @param state where the client got to
+     * @param pack the build it was about
+     * @param at when it said so
+     */
+    private record Answer(PackState state, JavaPack pack, Instant at) {
     }
 }
