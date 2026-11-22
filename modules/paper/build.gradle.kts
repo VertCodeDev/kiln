@@ -1,7 +1,8 @@
 // The Paper plugin: sends the Java pack Kiln published, and puts a menu's marker in front of its
 // title for Bedrock players, so the Bedrock pack draws the menu's background. It needs PacketEvents
 // on the server; Floodgate is used to tell Bedrock players apart when it is there. modules/common
-// ships inside it; Gson comes from Paper.
+// ships inside it; Gson comes from Paper. Cloud, which the /kiln commands are built on, ships inside
+// it too, moved under dev.vertcode.kiln.libs so it never meets another plugin's copy.
 plugins {
     id("kiln.java")
     alias(libs.plugins.shadow)
@@ -17,6 +18,7 @@ dependencies {
     compileOnly(libs.packetevents.spigot)
     compileOnly(libs.placeholderapi)
     implementation(project(":common"))
+    implementation(libs.cloud.paper)
     testImplementation(libs.paper.api)
 }
 
@@ -35,6 +37,8 @@ tasks.jar {
 tasks.shadowJar {
     archiveFileName.set("kiln-paper.jar")
     archiveClassifier.set("")
+    relocate("org.incendo.cloud", "dev.vertcode.kiln.libs.cloud")
+    relocate("io.leangen.geantyref", "dev.vertcode.kiln.libs.geantyref")
 }
 
 tasks.build {

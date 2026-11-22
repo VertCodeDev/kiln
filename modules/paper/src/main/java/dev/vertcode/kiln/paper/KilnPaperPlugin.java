@@ -3,7 +3,7 @@ package dev.vertcode.kiln.paper;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
-import java.util.Locale;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -13,8 +13,8 @@ import dev.vertcode.kiln.common.IndexReader;
 import dev.vertcode.kiln.common.JavaPack;
 import dev.vertcode.kiln.common.KilnLog;
 import dev.vertcode.kiln.common.PackCatalog;
+import dev.vertcode.kiln.paper.command.KilnCommands;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.NullMarked;
@@ -23,7 +23,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Kiln for Paper: sends players the Java pack Kiln published, and marks menu titles for Bedrock
  * players so the Bedrock pack draws their backgrounds. Both come from the index. {@code /kiln
- * reload} reads it again after a publish, and a timed check finds a publish by itself. Works on
+ * reload} reads it again after a publish, and a timed check finds a publish by itself. The other
+ * {@code /kiln} commands show the pack and who wears it (see {@code KilnCommands}). Works on
  * Paper, Folia and Canvas: network work runs on the async scheduler, and anything that touches a
  * player on that player's own scheduler.
  */
@@ -37,7 +38,6 @@ public final class KilnPaperPlugin extends JavaPlugin {
     private static final String NO_JAVA_PACK = "The index has no Java pack %s, so none is sent";
     private static final String SENDING = "Sending %s %s (%s)";
     private static final String NEW_BUILD = "Found %s %s (%s), offering it to %d online player(s)";
-    private static final String USAGE = "/kiln [reload|push]";
     private static final String ICONS_LOADED = "Offering %d icon(s) of %s as placeholders";
     private static final String ICONS_FAILED = "Could not read the icons of %s (%s)";
 
@@ -49,6 +49,7 @@ public final class KilnPaperPlugin extends JavaPlugin {
     private @Nullable PackSender sender;
     private @Nullable PackCatalog catalog;
     private @Nullable ScheduledTask check;
+    private volatile @Nullable Instant lastRead;
 
     @Override
     public void onEnable() {
@@ -71,6 +72,7 @@ public final class KilnPaperPlugin extends JavaPlugin {
         this.catalog = new PackCatalog(this.getDataFolder().toPath().resolve(CACHE_FILE), log);
         this.sender = new PackSender(this, bedrock);
         this.getServer().getPluginManager().registerEvents(new PackListener(this.sender), this);
+        new KilnCommands(this, this.sender).register();
 
         String index = this.getConfig().getString("index", "");
         String pack = this.getConfig().getString("pack", "");
@@ -85,6 +87,27 @@ public final class KilnPaperPlugin extends JavaPlugin {
         }
 
         this.reload(null);
+    }
+
+    /**
+     * @return when the index was last read, or {@code null} when it never was
+     */
+    public @Nullable Instant lastRead() {
+        return this.lastRead;
+    }
+
+    /**
+     * @return how many menus are marked for Bedrock players
+     */
+    public int menuCount() {
+        return this.marks.size();
+    }
+
+    /**
+     * @return how many of the pack's icons are offered as placeholders
+     */
+    public int iconCount() {
+        return this.icons.size();
     }
 
     @Override
@@ -103,26 +126,12 @@ public final class KilnPaperPlugin extends JavaPlugin {
         }
     }
 
-    @Override
-    public boolean onCommand(final CommandSender sender, final Command command, final String label, final String[] arguments) {
-        String leaf = arguments.length == 1 ? arguments[0].toLowerCase(Locale.ROOT) : "";
-        switch (leaf) {
-            case "reload" -> {
-                sender.sendMessage("Reading the index again...");
-                this.reload(sender);
-            }
-            case "push" -> {
-                PackSender packs = this.sender;
-                int players = packs == null ? 0 : packs.push();
-                sender.sendMessage("Offering the current pack to " + players + " online player(s) who are behind.");
-            }
-            default -> sender.sendMessage(USAGE);
-        }
-
-        return true;
-    }
-
-    private void reload(final @Nullable CommandSender sender) {
+    /**
+     * Read the config and the index again, and tell whoever asked what was found.
+     *
+     * @param sender who asked, or {@code null} for nobody
+     */
+    public void reload(final @Nullable CommandSender sender) {
         this.reloadConfig();
         String index = this.getConfig().getString("index", "");
         String pack = this.getConfig().getString("pack", "");
@@ -201,6 +210,7 @@ public final class KilnPaperPlugin extends JavaPlugin {
         URI location = IndexReader.location(index);
         JavaPack before = sending.current();
         packs.refresh(location, timeout);
+        this.lastRead = Instant.now();
         sending.use(packs.index(), pack, settings);
         if (!settings.enabled()) {
             return;

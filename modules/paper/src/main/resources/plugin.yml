@@ -7,11 +7,7 @@ description: Sends the pack Kiln published, and makes menus look on Bedrock the 
 authors: [VertCode Development]
 depend: [packetevents]
 softdepend: [floodgate, PlaceholderAPI]
-commands:
-  kiln:
-    description: Read the index again after a publish, or offer the current pack to everybody online.
-    usage: /kiln [reload|push]
-    permission: kiln.admin
 permissions:
   kiln.admin:
+    description: Run the /kiln commands.
     default: op

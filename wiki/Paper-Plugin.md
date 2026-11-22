@@ -62,7 +62,19 @@ server sends the pack, a player whose client has not loaded it gets the fallback
 
 | Command | What it does |
 |---|---|
-| `/kiln reload` | Read `config.yml`, the index and the menus again |
+| `/kiln` | List the commands |
+| `/kiln info` | The pack this server sends: its version and hash, where it is downloaded from, whether it is required, when the index was last read, and how many menus and icons were loaded |
+| `/kiln players` | Everybody online, sorted: has the pack, on an older build, still loading, without the pack, Bedrock |
+| `/kiln player <player>` | One player's pack: what their client last said (looking at the prompt, downloading, has it, declined it, could not download or load it), which build, since when, and how to fix it |
 | `/kiln push` | Offer the current build to everyone online who is behind |
+| `/kiln push <player>` | Offer the pack to one player again from the start, whatever their client said before |
+| `/kiln reload` | Read `config.yml`, the index and the menus again |
 
-Both need `kiln.admin`. The plugin needs Java 21 or later.
+All of them need `kiln.admin`. `/kiln list` and `/kiln check <player>` are other names for
+`/kiln players` and `/kiln player`.
+
+What a player's client said is remembered for their session only, so a player who just joined
+reads as "not offered yet" until the prompt goes out.
+
+The commands are built on [Cloud](https://github.com/Incendo/cloud), which ships inside the jar
+under Kiln's own package, so it never meets another plugin's copy. The plugin needs Java 21 or later. The plugin needs Java 21 or later.
