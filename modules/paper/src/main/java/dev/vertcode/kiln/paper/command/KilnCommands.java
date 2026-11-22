@@ -14,6 +14,7 @@ import dev.vertcode.kiln.paper.PackSummary;
 import dev.vertcode.kiln.paper.PlayerPack;
 import dev.vertcode.kiln.paper.SendSettings;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -22,10 +23,13 @@ import org.bukkit.entity.Player;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.bukkit.parser.PlayerParser;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.description.Description;
 import org.incendo.cloud.execution.ExecutionCoordinator;
+import org.incendo.cloud.minecraft.extras.MinecraftHelp;
 import org.incendo.cloud.paper.PaperCommandManager;
 import org.incendo.cloud.paper.util.sender.PaperSimpleSenderMapper;
 import org.incendo.cloud.paper.util.sender.Source;
+import org.incendo.cloud.parser.standard.StringParser;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -33,7 +37,8 @@ import org.jspecify.annotations.Nullable;
  * The {@code /kiln} commands, built on Cloud, all behind {@code kiln.admin}:
  *
  * <ul>
- *     <li>{@code /kiln} lists them.</li>
+ *     <li>{@code /kiln} and {@code /kiln help [query]} open the paged help menu, the same one
+ *     Hyperion has, in Kiln's own color.</li>
  *     <li>{@code /kiln info} shows the pack this server sends and how it sends it.</li>
  *     <li>{@code /kiln players} sorts everybody online by how they stand with the pack.</li>
  *     <li>{@code /kiln player <player>} shows one player's pack.</li>
@@ -51,21 +56,30 @@ public final class KilnCommands {
     private static final String ROOT = "kiln";
     private static final String PERMISSION = "kiln.admin";
     private static final String PLAYER = "player";
+    private static final String QUERY = "query";
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
-    private static final String PREFIX = "<gray>[<gold>Kiln</gold>]</gray> ";
-    private static final String HEADER = "<gold><bold><title></bold></gold>";
-    private static final String ROW = "<gray><label>:</gray> <white><value></white>";
-    private static final String HELP_ROW = "<gold>/kiln <usage></gold> <dark_gray>-</dark_gray> <gray><does></gray>";
-    private static final String GROUP = "<color:<color>><label></color> <dark_gray>(<count>)</dark_gray><gray>:</gray> <white><names></white>";
+    // Kiln's colors: a warm orange where Hyperion, its sister plugin, is violet. The help menu and
+    // every line of every command use the same five.
+    private static final TextColor PRIMARY = TextColor.color(0xFF9F45);
+    private static final TextColor HIGHLIGHT = TextColor.color(0xFFD0A1);
+    private static final TextColor TEXT = TextColor.color(0xFFFFFF);
+    private static final TextColor MUTED = TextColor.color(0xB8ABA3);
+    private static final TextColor DIM = TextColor.color(0x73655E);
+    private static final int HELP_PAGE_SIZE = 8;
 
-    private static final String NO_PACK = "<red>The server sends no pack right now.</red> <gray>Check <white>index</white> and <white>pack</white> in config.yml, then run <white>/kiln reload</white>.</gray>";
-    private static final String SENDING_OFF = "<red>Sending is switched off.</red> <gray>Set <white>send.enabled</white> to <white>true</white> in config.yml, then run <white>/kiln reload</white>.</gray>";
-    private static final String NOBODY = "<gray>Nobody is online.</gray>";
-    private static final String PUSHED = "<gray>Offering the current pack to <white><count></white> online player(s) who are behind.</gray>";
-    private static final String RESENT = "<gray>Offering the pack to <white><player></white> again from the start.</gray>";
-    private static final String RESENT_BEDROCK = "<gray><white><player></white> is a Bedrock player and gets the Bedrock pack from Geyser, so there is nothing to send.</gray>";
-    private static final String RELOADING = "<gray>Reading the config and the index again...</gray>";
+    private static final String PREFIX = "<#FF9F45>Kiln</#FF9F45> <#73655E>» </#73655E>";
+    private static final String HEADER = "<#73655E><st>          </st></#73655E> <#FF9F45><title></#FF9F45> <#73655E><st>          </st></#73655E>";
+    private static final String ROW = "<#B8ABA3><label>:</#B8ABA3> <white><value></white>";
+    private static final String GROUP = "<color:<color>><label></color> <#73655E>(<count>)</#73655E><#B8ABA3>:</#B8ABA3> <white><names></white>";
+
+    private static final String NO_PACK = "<#FF6B7A>The server sends no pack right now.</#FF6B7A> <#B8ABA3>Check <white>index</white> and <white>pack</white> in config.yml, then run <white>/kiln reload</white>.</#B8ABA3>";
+    private static final String SENDING_OFF = "<#FF6B7A>Sending is switched off.</#FF6B7A> <#B8ABA3>Set <white>send.enabled</white> to <white>true</white> in config.yml, then run <white>/kiln reload</white>.</#B8ABA3>";
+    private static final String NOBODY = "<#B8ABA3>Nobody is online.</#B8ABA3>";
+    private static final String PUSHED = "<#B8ABA3>Offering the current pack to <white><count></white> online player(s) who are behind.</#B8ABA3>";
+    private static final String RESENT = "<#B8ABA3>Offering the pack to <white><player></white> again from the start.</#B8ABA3>";
+    private static final String RESENT_BEDROCK = "<#B8ABA3><white><player></white> is a Bedrock player and gets the Bedrock pack from Geyser, so there is nothing to send.</#B8ABA3>";
+    private static final String RELOADING = "<#B8ABA3>Reading the config and the index again...</#B8ABA3>";
     private static final String NONE = "none";
 
     private final KilnPaperPlugin plugin;
@@ -90,30 +104,51 @@ public final class KilnCommands {
             .buildOnEnable(this.plugin);
 
         Command.Builder<Source> root = manager.commandBuilder(ROOT).permission(PERMISSION);
-        manager.command(root.handler(context -> this.help(sender(context))));
-        manager.command(root.literal("help").handler(context -> this.help(sender(context))));
-        manager.command(root.literal("info").handler(context -> this.info(sender(context))));
-        manager.command(root.literal("players", "list").handler(context -> this.players(sender(context))));
+        MinecraftHelp<Source> help = help(manager);
+        manager.command(root
+            .commandDescription(Description.of("Browse every Kiln command"))
+            .handler(context -> help.queryCommands("", context.sender())));
+        manager.command(root.literal("help")
+            .optional(QUERY, StringParser.greedyStringParser())
+            .commandDescription(Description.of("Browse every Kiln command, or search for one"))
+            .handler(context -> help.queryCommands(context.<String>optional(QUERY).orElse(""), context.sender())));
+        manager.command(root.literal("info")
+            .commandDescription(Description.of("The pack this server sends and how it sends it"))
+            .handler(context -> this.info(sender(context))));
+        manager.command(root.literal("players", "list")
+            .commandDescription(Description.of("Who has the pack and who does not"))
+            .handler(context -> this.players(sender(context))));
         manager.command(root.literal("player", "check")
             .required(PLAYER, PlayerParser.playerParser())
+            .commandDescription(Description.of("One player's pack"))
             .handler(context -> this.player(sender(context), context.get(PLAYER))));
         manager.command(root.literal("push")
             .optional(PLAYER, PlayerParser.playerParser())
+            .commandDescription(Description.of("Offer the pack to everybody behind, or to one player again"))
             .handler(context -> this.push(sender(context), context.<Player>optional(PLAYER).orElse(null))));
-        manager.command(root.literal("reload").handler(context -> this.reload(sender(context))));
+        manager.command(root.literal("reload")
+            .commandDescription(Description.of("Read the config and the index again"))
+            .handler(context -> this.reload(sender(context))));
     }
 
-    private void help(final CommandSender sender) {
-        sender.sendMessage(line(HEADER, Placeholder.unparsed("title", "Kiln " + this.plugin.getPluginMeta().getVersion())));
-        Map<String, String> commands = new LinkedHashMap<>();
-        commands.put("info", "the pack this server sends");
-        commands.put("players", "who has the pack and who does not");
-        commands.put("player <player>", "one player's pack");
-        commands.put("push [player]", "offer the pack to everybody behind, or to one player again");
-        commands.put("reload", "read the config and the index again");
-        for (Map.Entry<String, String> command : commands.entrySet()) {
-            sender.sendMessage(line(HELP_ROW, Placeholder.unparsed("usage", command.getKey()), Placeholder.unparsed("does", command.getValue())));
-        }
+    /**
+     * Build the paged help menu, the same one Hyperion has, in Kiln's colors. It leaves out
+     * {@code /kiln} itself, which only opens this menu.
+     */
+    private static MinecraftHelp<Source> help(final PaperCommandManager<Source> manager) {
+        return MinecraftHelp.<Source>builder()
+            .commandManager(manager)
+            .audienceProvider(Source::source)
+            .commandPrefix("/" + ROOT + " help")
+            .commandFilter(command -> command.components().size() > 1)
+            .colors(MinecraftHelp.helpColors(PRIMARY, HIGHLIGHT, TEXT, MUTED, DIM))
+            .messages(MinecraftHelp.MESSAGE_HELP_TITLE, "Kiln help")
+            .messages(MinecraftHelp.MESSAGE_SHOWING_RESULTS_FOR_QUERY, "Search results for")
+            .messages(MinecraftHelp.MESSAGE_NO_RESULTS_FOR_QUERY, "No commands match")
+            .messages(MinecraftHelp.MESSAGE_AVAILABLE_COMMANDS, "Commands")
+            .messages(MinecraftHelp.MESSAGE_CLICK_TO_SHOW_HELP, "Click for this command's help")
+            .maxResultsPerPage(HELP_PAGE_SIZE)
+            .build();
     }
 
     private void info(final CommandSender sender) {

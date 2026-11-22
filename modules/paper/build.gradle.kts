@@ -19,6 +19,10 @@ dependencies {
     compileOnly(libs.placeholderapi)
     implementation(project(":common"))
     implementation(libs.cloud.paper)
+    // The paged help menu. Adventure comes from Paper, so its copy is left out.
+    implementation(libs.cloud.minecraft.extras) {
+        exclude(group = "net.kyori")
+    }
     testImplementation(libs.paper.api)
 }
 
