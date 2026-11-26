@@ -53,6 +53,11 @@ public final class BedrockMenus {
     private static final int TITLE_Y = 6;
     private static final int BEDROCK_SLOT_DROP = 3;
 
+    // What every marker starts with, for the parts that change behind any marked menu.
+    private static final String ANY_MARKER = "§w§y";
+    private static final String SLOT_INVENTORY = "kiln_inventory_item";
+    private static final String SLOT_HOTBAR = "kiln_hotbar_item";
+
     private BedrockMenus() {
     }
 
@@ -144,6 +149,8 @@ public final class BedrockMenus {
             screen.add("chest_label", label(menus));
         }
 
+        hideSlots(screen);
+
         files.put("ui/chest_screen.json", json(screen));
 
         JsonArray stripped = new JsonArray();
@@ -188,6 +195,51 @@ public final class BedrockMenus {
         label.add("variables", variables);
         label.addProperty("visible", "$kiln_label");
         return label;
+    }
+
+    /**
+     * Hide Bedrock's own grey slot squares and the "Inventory" label behind every marked menu: its
+     * background is the Java menu art, which draws the slots of the chest, the inventory and the
+     * hotbar itself. Only the picture under each slot goes; the item, its count and the click stay.
+     * The chest's own slots have their own template, so it changes for every chest screen; the
+     * inventory and the hotbar share theirs with other screens, so the chest screen's grids get
+     * copies. Geyser's pack changes the chest grids and panel sizes, never these keys.
+     */
+    private static void hideSlots(final JsonObject screen) {
+        screen.add("chest_grid_item@common.container_item", slotTemplate("container_items"));
+        screen.add(SLOT_INVENTORY + "@common.grid_item_for_inventory", slotTemplate("inventory_items"));
+        screen.add(SLOT_HOTBAR + "@common.grid_item_for_hotbar", slotTemplate("hotbar_items"));
+        for (String panel : PANELS) {
+            JsonObject hotbar = new JsonObject();
+            hotbar.addProperty("grid_item_template", "chest." + SLOT_HOTBAR);
+            screen.add(panel + "/hotbar_grid", hotbar);
+
+            JsonObject inventory = new JsonObject();
+            inventory.addProperty("grid_item_template", "chest." + SLOT_INVENTORY);
+            screen.add(panel + "/inventory_panel_bottom_half_with_label/inventory_panel/inventory_grid", inventory);
+
+            JsonObject label = new JsonObject();
+            label.addProperty("$kiln_title", "$container_title");
+            label.addProperty("$kiln_inventory_label|default", true);
+            label.add("variables", shownWhen(ANY_MARKER + "§r", "$kiln_inventory_label", false));
+            label.addProperty("visible", "$kiln_inventory_label");
+            screen.add(panel + "/inventory_panel_bottom_half_with_label/inventory_label", label);
+        }
+    }
+
+    // A slot whose grey square is an empty panel while the title carries any Kiln marker.
+    private static JsonObject slotTemplate(final String collection) {
+        JsonObject when = new JsonObject();
+        when.addProperty("requires", "(not (($kiln_title - '" + ANY_MARKER + "') = $kiln_title))");
+        when.addProperty("$background_images", "common.empty_panel");
+        JsonArray variables = new JsonArray();
+        variables.add(when);
+
+        JsonObject slot = new JsonObject();
+        slot.addProperty("$item_collection_name", collection);
+        slot.addProperty("$kiln_title", "$container_title");
+        slot.add("variables", variables);
+        return slot;
     }
 
     private static JsonArray shownWhen(final String marker, final String variable, final boolean value) {
