@@ -49,7 +49,6 @@ public final class BedrockMenus {
     public static final List<String> PANELS = List.of("small_chest_panel/root_panel/chest_panel", "large_chest_panel/root_panel/chest_panel");
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final String HEX = "0123456789abcdef";
     private static final int TITLE_X = 8;
     private static final int TITLE_Y = 6;
     private static final int BEDROCK_SLOT_DROP = 3;
@@ -58,12 +57,22 @@ public final class BedrockMenus {
     }
 
     /**
-     * @param index the menu's place in {@code menus:}
-     * @return its marker: colour codes Bedrock does not know ({@code §w§y}) and two hex digits, so
-     *     the client neither shows nor crops it; Geyser's own markers start with {@code §z}
+     * @param index the menu's place in {@code menus:}, below 256
+     * @return its marker: {@code §w§y}, then the index as eight bits, {@code §w} for 0 and
+     *     {@code §y} for 1, highest first, then {@code §r}. Only codes neither Bedrock nor Java
+     *     knows, so the client neither shows nor crops it, and Geyser passes them on untouched: it
+     *     puts a reset before every colour code that follows a colour, so a marker of hex digits
+     *     arrived cut in two and matched no menu. Every marker is the same ten codes long and its
+     *     neighbours in a title are never {@code §w} or {@code §y}, so one menu's marker never
+     *     turns up inside another's. Geyser's own markers start with {@code §z}.
      */
     public static String marker(final int index) {
-        return "§w§y§" + HEX.charAt((index >> 4) & 15) + "§" + HEX.charAt(index & 15) + "§r";
+        StringBuilder marker = new StringBuilder("§w§y");
+        for (int bit = 7; bit >= 0; bit--) {
+            marker.append(((index >> bit) & 1) == 0 ? "§w" : "§y");
+        }
+
+        return marker.append("§r").toString();
     }
 
     /**

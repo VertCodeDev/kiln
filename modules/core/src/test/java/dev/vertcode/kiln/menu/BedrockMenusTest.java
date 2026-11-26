@@ -26,8 +26,9 @@ class BedrockMenusTest {
 
     @Test
     void markersAreUnknownColourCodesAndUnique() {
-        assertEquals("§w§y§0§0§r", BedrockMenus.marker(0));
-        assertEquals("§w§y§f§f§r", BedrockMenus.marker(255));
+        assertEquals("§w§y§w§w§w§w§w§w§w§w§r", BedrockMenus.marker(0));
+        assertEquals("§w§y§y§y§y§y§y§y§y§y§r", BedrockMenus.marker(255));
+        assertEquals("§w§y§w§w§w§w§y§y§y§y§r", BedrockMenus.marker(15));
     }
 
     @Test
