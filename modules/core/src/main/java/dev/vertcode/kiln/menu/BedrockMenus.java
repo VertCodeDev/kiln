@@ -55,7 +55,6 @@ public final class BedrockMenus {
 
     // What every marker starts with, for the parts that change behind any marked menu.
     private static final String ANY_MARKER = "§w§y";
-    private static final String SLOT_INVENTORY = "kiln_inventory_item";
     private static final String SLOT_HOTBAR = "kiln_hotbar_item";
 
     private BedrockMenus() {
@@ -198,32 +197,22 @@ public final class BedrockMenus {
     }
 
     /**
-     * Hide Bedrock's own grey slot squares and the "Inventory" label behind every marked menu: its
-     * background is the Java menu art, which draws the slots of the chest, the inventory and the
-     * hotbar itself. Only the picture under each slot goes; the item, its count and the click stay.
-     * The chest's own slots have their own template, so it changes for every chest screen; the
-     * inventory and the hotbar share theirs with other screens, so the chest screen's grids get
-     * copies. Geyser's pack changes the chest grids and panel sizes, never these keys.
+     * Hide Bedrock's own grey slot squares behind every marked menu: its background is the Java
+     * menu art, which draws its slots itself. Only the picture under each slot goes; the item, its
+     * count and the click stay. Geyser's pack changes the chest grids and panel sizes, never these.
      */
     private static void hideSlots(final JsonObject screen) {
-        screen.add("chest_grid_item@common.container_item", slotTemplate("container_items"));
-        screen.add(SLOT_INVENTORY + "@common.grid_item_for_inventory", slotTemplate("inventory_items"));
+        // The chest's own slot template is changed in place, by its plain name, as Geyser's pack
+        // changes the chest grids: redefining it with a base, or reaching into controls a panel
+        // inherits, makes Bedrock drop the whole file. The hotbar grid sits right in the chest
+        // panel, so it can be given a copy of its template. The inventory grid and its label sit
+        // in an inherited panel and are left as they are.
+        screen.add("chest_grid_item", slotTemplate("container_items"));
         screen.add(SLOT_HOTBAR + "@common.grid_item_for_hotbar", slotTemplate("hotbar_items"));
         for (String panel : PANELS) {
             JsonObject hotbar = new JsonObject();
             hotbar.addProperty("grid_item_template", "chest." + SLOT_HOTBAR);
             screen.add(panel + "/hotbar_grid", hotbar);
-
-            JsonObject inventory = new JsonObject();
-            inventory.addProperty("grid_item_template", "chest." + SLOT_INVENTORY);
-            screen.add(panel + "/inventory_panel_bottom_half_with_label/inventory_panel/inventory_grid", inventory);
-
-            JsonObject label = new JsonObject();
-            label.addProperty("$kiln_title", "$container_title");
-            label.addProperty("$kiln_inventory_label|default", true);
-            label.add("variables", shownWhen(ANY_MARKER + "§r", "$kiln_inventory_label", false));
-            label.addProperty("visible", "$kiln_inventory_label");
-            screen.add(panel + "/inventory_panel_bottom_half_with_label/inventory_label", label);
         }
     }
 
