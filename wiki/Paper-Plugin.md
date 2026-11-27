@@ -22,6 +22,9 @@ send:
   delay-seconds: 3       # after a join, so the screen is not lost under "Loading terrain"
   check-minutes: 5       # look for a new publish this often, 0 = only on /kiln reload
   push-on-change: true   # offer a new build to everyone online as soon as it is found
+  push:
+    players: 5           # a new build goes out to this many players at a time
+    every-seconds: 1     # this far apart; 0 sends it to everyone at once
   messages:              # MiniMessage
     prompt: "..."
     declined: "..."
@@ -36,6 +39,11 @@ send:
 - A client that downloads the pack but cannot load it gets the `<id>-compat` build instead, when
   the index has one (`publish.compat: true` in `kiln.yml`).
 - Bedrock players are never offered the Java pack.
+- A new build, from a timed check, `/kiln reload` or `/kiln push`, goes out a few players at a
+  time (`send.push`), so the clients do not all reload their resources in the same moment.
+- `/kiln reload` and the timed check run off the server's threads. The index is downloaded once
+  per read; the menus and icons only when their entry in the index changed. A check that finds
+  the same index does nothing else and logs nothing.
 - With `required` on, a player who declines the pack or cannot download it is kicked with the
   `declined` or `failed` message.
 - The last good index is kept in `index-cache.json`, so the server still sends a pack when it

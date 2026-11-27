@@ -31,6 +31,13 @@ send:
   check-minutes: 5
   # Offer a new build to everybody online as soon as it is found. Off waits for /kiln push.
   push-on-change: true
+  # A new build goes out a few players at a time, not to everyone in the same tick. Every client
+  # that takes it reloads its resources and freezes for a moment; spread out, the players never all
+  # freeze together and the downloads do not all start at once. every-seconds: 0 sends to everyone
+  # at once.
+  push:
+    players: 5
+    every-seconds: 1
   # MiniMessage text.
   messages:
     prompt: "<white>This server needs its resource pack for its items and menus.</white>"

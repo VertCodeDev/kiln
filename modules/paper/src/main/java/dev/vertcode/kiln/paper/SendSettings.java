@@ -16,6 +16,7 @@ import org.jspecify.annotations.NullMarked;
  * @param checkMinutes how often the index is read again to find a new publish, 0 for only on
  *     {@code /kiln reload}
  * @param pushOnChange whether a new build is offered to everybody online as soon as it is found
+ * @param push how a push spreads over the players online
  * @param prompt the text on the client's pack screen
  * @param declined the kick message for a player who declined a required pack
  * @param failed the kick message for a player whose client could not download it
@@ -27,15 +28,18 @@ public record SendSettings(
     long delaySeconds,
     long checkMinutes,
     boolean pushOnChange,
+    Stagger push,
     Component prompt,
     Component declined,
     Component failed
 ) {
 
+    private static final long TICKS_PER_SECOND = 20L;
+
     /**
      * Sending off, for before the config is read.
      */
-    public static final SendSettings OFF = new SendSettings(false, false, 3, 0, false, Component.empty(), Component.empty(), Component.empty());
+    public static final SendSettings OFF = new SendSettings(false, false, 3, 0, false, Stagger.NONE, Component.empty(), Component.empty(), Component.empty());
 
     /**
      * @param config the plugin's config
@@ -54,6 +58,7 @@ public record SendSettings(
             Math.max(0, send.getLong("delay-seconds", 3)),
             Math.max(0, send.getLong("check-minutes", 5)),
             send.getBoolean("push-on-change", true),
+            new Stagger(send.getInt("push.players", 5), Math.round(Math.max(0.0, send.getDouble("push.every-seconds", 1.0)) * TICKS_PER_SECOND)),
             text.deserialize(send.getString("messages.prompt", "")),
             text.deserialize(send.getString("messages.declined", "")),
             text.deserialize(send.getString("messages.failed", ""))

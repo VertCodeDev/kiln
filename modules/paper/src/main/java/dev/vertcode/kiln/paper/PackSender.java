@@ -157,18 +157,50 @@ public final class PackSender {
     }
 
     /**
-     * Offer the current build to everybody online whose client is behind.
+     * Offer the current build to everybody online whose client is behind, a few players at a time
+     * as {@code send.push} says, so their clients do not all download and reload it in the same
+     * tick. Safe from any thread: each offer runs on its player's own scheduler, and checks again
+     * there whether the player still needs it.
      *
-     * @return how many players are online to look at
+     * @return how many players are offered the build
      */
     public int push() {
-        int players = 0;
+        Stagger stagger = this.settings.push();
+        int position = 0;
         for (Player player : this.plugin.getServer().getOnlinePlayers()) {
-            player.getScheduler().run(this.plugin, task -> this.offer(player), null);
-            players++;
+            if (!this.behind(player.getUniqueId())) {
+                continue;
+            }
+
+            long delay = stagger.delay(position);
+            if (delay <= 0L) {
+                player.getScheduler().run(this.plugin, task -> this.offer(player), null);
+            } else {
+                player.getScheduler().runDelayed(this.plugin, task -> this.offer(player), null, delay);
+            }
+
+            position++;
         }
 
-        return players;
+        return position;
+    }
+
+    /**
+     * @param playerId an online player
+     * @return whether an offer would change anything for them: a Java player who neither wears
+     *     nor was offered the build they should have, or who still wears one when none is sent
+     */
+    private boolean behind(final UUID playerId) {
+        if (this.bedrock.is(playerId)) {
+            return false;
+        }
+
+        JavaPack wanted = this.settings.enabled() ? this.wanted(playerId) : null;
+        if (wanted == null) {
+            return this.worn.containsKey(playerId) || this.offered.containsKey(playerId);
+        }
+
+        return !sameBuild(wanted, this.worn.get(playerId)) && !sameBuild(wanted, this.offered.get(playerId));
     }
 
     /**
