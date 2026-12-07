@@ -13,11 +13,6 @@
 
 * * *
 
-> [!IMPORTANT]
-> Kiln is private while it is being built and tested. Everything below works in the build; the
-> Bedrock menus and 3D items still need tuning on a real Bedrock client, and the roadmap shows what
-> is done.
-
 # ✨ Introduction
 
 **Kiln** turns one folder of resource pack files and one `kiln.yml` into everything a server with
@@ -127,8 +122,9 @@ Everything is designed around that:
 - [x] Sounds
 - [x] Menu preview on Bedrock's real chest layout
 - [x] Sending the Java pack from Velocity and from Paper
-- [ ] Checked on a Bedrock client: menus, 3D items in the hand, glyph boss bars
-- [ ] Public release
+- [x] Running on live servers with Java and Bedrock players
+- [x] Public release
+- [ ] More Bedrock polish: 3D items in the hand, glyph boss bars
 
 # 🚀 Getting started
 
@@ -201,3 +197,8 @@ The offsets that hold 3D items in a Bedrock hand where Java holds them are the v
 
 Kiln is released under the [Mozilla Public License 2.0](LICENSE): use it on any server, inside open
 or closed plugins, but changes to Kiln's own files are shared under the same license.
+
+# 🤝 Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first,
+and report security problems as described in [SECURITY.md](SECURITY.md).
