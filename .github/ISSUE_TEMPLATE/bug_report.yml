@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in Kiln does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `kiln build` with this kiln.yml ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kiln version
+      placeholder: v0.5.0
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - CLI (build, check, preview, publish)
+        - Paper plugin
+        - Velocity plugin
+        - Geyser extension
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Server software and versions
+      placeholder: Paper 26.3, Geyser 2.12.1, Java 25
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or kiln.yml
+      description: Remove any keys or secrets first.
+      render: shell
