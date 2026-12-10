@@ -75,7 +75,7 @@ public final class BedrockPackBuilder {
         Optional<byte[]> mappings = Optional.empty();
         if (config.items().enabled()) {
             List<CustomItem> custom = JavaItems.find(tree, config.items(), issues);
-            mappings = BedrockItems.write(tree, custom, files, issues);
+            mappings = BedrockItems.write(tree, custom, config.items(), files, issues);
         }
 
         if (config.sounds()) {

@@ -20,6 +20,7 @@ import com.google.gson.JsonObject;
 import org.jspecify.annotations.NullMarked;
 
 import dev.vertcode.kiln.check.Issue;
+import dev.vertcode.kiln.config.ItemSettings;
 import dev.vertcode.kiln.pack.PackTree;
 
 /**
@@ -27,7 +28,8 @@ import dev.vertcode.kiln.pack.PackTree;
  * model its geometry, an attachable so it is held as the model, not as a flat picture, and the
  * animations that hold it where its Java {@code display} block says. It also
  * writes the Geyser item mappings (format 2), which tell Geyser which Bedrock item stands in for
- * which Java item model or {@code custom_model_data} number.
+ * which Java item model or {@code custom_model_data} number. A piece worn as armor gets an attachable
+ * that draws it on the body with its equipment asset's texture instead.
  */
 @NullMarked
 public final class BedrockItems {
@@ -43,11 +45,12 @@ public final class BedrockItems {
     /**
      * @param tree the merged pack
      * @param items the custom items
+     * @param settings the item settings, for the armor assets
      * @param files the Bedrock pack's files, which this adds to
      * @param issues where to note items that could not be converted
      * @return the Geyser mappings, or empty when there are no items
      */
-    public static Optional<byte[]> write(final PackTree tree, final List<CustomItem> items, final Map<String, byte[]> files, final List<Issue> issues) {
+    public static Optional<byte[]> write(final PackTree tree, final List<CustomItem> items, final ItemSettings settings, final Map<String, byte[]> files, final List<Issue> issues) {
         if (items.isEmpty()) {
             return Optional.empty();
         }
@@ -75,7 +78,10 @@ public final class BedrockItems {
             entry.addProperty("textures", iconPath);
             textureData.add(item.iconKey(), entry);
 
-            if (!model.get().flat()) {
+            Optional<String> armor = settings.armorOf(item.itemModel());
+            if (armor.isPresent()) {
+                armor(tree, item, armor.get(), files, issues);
+            } else if (!model.get().flat()) {
                 attachable(tree, item, model.get(), files, issues);
             }
 
@@ -115,6 +121,26 @@ public final class BedrockItems {
         entry.addProperty("bedrock_identifier", item.bedrockIdentifier());
         entry.add("bedrock_options", options);
         return entry;
+    }
+
+    private static void armor(final PackTree tree, final CustomItem item, final String asset, final Map<String, byte[]> files, final List<Issue> issues) {
+        Optional<ArmorAttachables.Piece> piece = ArmorAttachables.Piece.of(item);
+        if (piece.isEmpty()) {
+            issues.add(Issue.warning(item.itemModel(), "has an armor asset but neither its item nor its id names a slot, so Bedrock does not draw it worn"));
+            return;
+        }
+
+        Optional<String> texture = ArmorAttachables.texture(tree, asset, piece.get().layer());
+        if (texture.isEmpty()) {
+            issues.add(Issue.warning(item.itemModel(), "the equipment asset " + asset + " or its " + piece.get().layer() + " texture is missing, so Bedrock does not draw it worn"));
+            return;
+        }
+
+        String namespace = asset.substring(0, asset.indexOf(':'));
+        String path = asset.substring(asset.indexOf(':') + 1).replaceAll("[^a-z0-9_]", "_");
+        String bedrockTexture = "textures/kiln/armor/" + namespace + "_" + path + "_" + piece.get().layer();
+        files.put(bedrockTexture + ".png", tree.file(texture.get()).orElseThrow());
+        files.put("attachables/kiln/" + item.fileName() + ".json", json(ArmorAttachables.attachable(item.bedrockIdentifier(), piece.get(), bedrockTexture)));
     }
 
     private static void attachable(final PackTree tree, final CustomItem item, final JavaModel model, final Map<String, byte[]> files, final List<Issue> issues) {
