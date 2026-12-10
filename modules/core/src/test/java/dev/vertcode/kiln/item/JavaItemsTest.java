@@ -1,6 +1,7 @@
 package dev.vertcode.kiln.item;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -56,6 +57,9 @@ class JavaItemsTest {
         assertEquals("test:egg_ruby", items.get(0).bedrockIdentifier());
         assertEquals("minecraft:egg", items.get(1).javaItem());
         assertEquals("test:egg_ruby__on_egg", items.get(1).bedrockIdentifier());
+        assertEquals("test_egg_ruby", items.get(1).sharedName());
+        assertEquals(items.get(0).fileName(), items.get(1).sharedName());
+        assertNotEquals(items.get(0).fileName(), items.get(1).fileName());
         assertEquals("test:egg/ruby", items.get(1).itemModel());
     }
 

@@ -60,10 +60,29 @@ public record CustomItem(String javaItem, String itemModel, OptionalInt customMo
     }
 
     /**
-     * @return the file name part Bedrock files for this item use, {@code demo_gem_ruby_gem}
+     * @return the file name part of the item's attachable, {@code demo_gem_ruby_gem}; on another
+     *     item it gets a short tag, not the item's name, as Bedrock warns about paths of 80
+     *     characters or more
      */
     public String fileName() {
-        return this.bedrockIdentifier().replace(':', '_');
+        if (!this.extra || this.customModelData.isPresent()) {
+            return this.sharedName();
+        }
+
+        return this.sharedName() + "__" + Integer.toHexString(this.javaItem.hashCode() & 0xFFFFFF);
+    }
+
+    /**
+     * @return the file name part of what looks the same on every item the model rides on (icon,
+     *     geometry, texture, animations), so another item reuses the main one's files
+     */
+    public String sharedName() {
+        if (this.customModelData.isPresent()) {
+            return this.bedrockIdentifier().replace(':', '_');
+        }
+
+        String namespace = this.itemModel.substring(0, this.itemModel.indexOf(':'));
+        return namespace + "_" + clean(this.itemModel.substring(this.itemModel.indexOf(':') + 1));
     }
 
     private static String clean(final String path) {

@@ -72,7 +72,7 @@ public final class BedrockItems {
                 continue;
             }
 
-            String iconPath = "textures/kiln/items/" + item.fileName();
+            String iconPath = "textures/kiln/items/" + item.sharedName();
             files.put(iconPath + ".png", png(icon.get()));
             JsonObject entry = new JsonObject();
             entry.addProperty("textures", iconPath);
@@ -143,17 +143,17 @@ public final class BedrockItems {
     }
 
     private static void attachable(final PackTree tree, final CustomItem item, final JavaModel model, final Map<String, byte[]> files, final List<Issue> issues) {
-        String geometryId = "geometry.kiln." + item.fileName();
+        String geometryId = "geometry.kiln." + item.sharedName();
         Optional<BedrockGeometry> geometry = BedrockGeometry.build(tree, model, geometryId);
         if (geometry.isEmpty()) {
             issues.add(Issue.warning(item.model(), "could not be turned into Bedrock geometry, so it is held as its icon"));
             return;
         }
 
-        String texturePath = "textures/kiln/models/" + item.fileName();
-        files.put("models/entity/kiln/" + item.fileName() + ".geo.json", json(geometry.get().geometry()));
-        String animationPrefix = "animation.kiln." + item.fileName();
-        files.put("animations/kiln/" + item.fileName() + ".animation.json", json(HeldAnimations.build(animationPrefix, model)));
+        String texturePath = "textures/kiln/models/" + item.sharedName();
+        files.put("models/entity/kiln/" + item.sharedName() + ".geo.json", json(geometry.get().geometry()));
+        String animationPrefix = "animation.kiln." + item.sharedName();
+        files.put("animations/kiln/" + item.sharedName() + ".animation.json", json(HeldAnimations.build(animationPrefix, model)));
         JsonObject[] held = HeldAnimations.attachableParts(animationPrefix);
         files.put(texturePath + ".png", png(geometry.get().texture()));
 
