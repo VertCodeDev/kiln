@@ -19,7 +19,30 @@ bedrock:
     base: minecraft:paper              # the default
     bases:
       "myserver:tool/": minecraft:diamond_pickaxe   # models whose id starts with this
+      "myserver:egg/": [minecraft:paper, minecraft:egg]   # models the server puts on more items
 ```
+
+Geyser only finds a model on the Java items it was told about: a model the server puts on an item
+missing here shows as that plain item on Bedrock. List every item a prefix is used on; the first is
+the main one. Each other item gets its own Bedrock id, the main id with `__on_<item>` on the end,
+and its own copy of the icon and attachable.
+
+## Worn armor
+
+Java draws a worn piece with the equipment asset its `equippable` component names. That component
+is set by the server, so tell Kiln which asset each piece uses, by model id prefix:
+
+```yaml
+bedrock:
+  items:
+    armor:
+      "myserver:armor/ruby/": myserver:ruby     # assets/myserver/equipment/ruby.json
+```
+
+Kiln then writes the piece an attachable like Bedrock's own armor: the humanoid armor geometry for
+its slot, with the texture of the asset's `humanoid` layer (`humanoid_leggings` for leggings). The
+slot comes from the Java item (`minecraft:diamond_chestplate`) or, failing that, from the end of
+the model id. Without this, a Bedrock player wearing the piece shows nothing on that slot.
 
 The build writes `<id>-<version>.geyser.json` next to the packs: Geyser's own item mappings
 (format 2). `kiln-geyser` registers them through Geyser's API, or copy the file into Geyser's
