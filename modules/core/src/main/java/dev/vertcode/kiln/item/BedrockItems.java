@@ -79,8 +79,13 @@ public final class BedrockItems {
             textureData.add(item.iconKey(), entry);
 
             Optional<String> armor = settings.armorOf(item.itemModel());
-            if (armor.isPresent()) {
-                armor(tree, item, armor.get(), files, issues);
+            Optional<ArmorAttachables.Piece> piece = ArmorAttachables.Piece.of(item);
+            if (armor.isPresent() && piece.isEmpty()) {
+                issues.add(Issue.note(item.itemModel(), "has an armor asset but neither its item nor its id names a slot, so it is not drawn worn"));
+            }
+
+            if (armor.isPresent() && piece.isPresent()) {
+                armor(tree, item, armor.get(), piece.get(), files, issues);
             } else if (!model.get().flat()) {
                 attachable(tree, item, model.get(), files, issues);
             }
@@ -123,24 +128,18 @@ public final class BedrockItems {
         return entry;
     }
 
-    private static void armor(final PackTree tree, final CustomItem item, final String asset, final Map<String, byte[]> files, final List<Issue> issues) {
-        Optional<ArmorAttachables.Piece> piece = ArmorAttachables.Piece.of(item);
-        if (piece.isEmpty()) {
-            issues.add(Issue.warning(item.itemModel(), "has an armor asset but neither its item nor its id names a slot, so Bedrock does not draw it worn"));
-            return;
-        }
-
-        Optional<String> texture = ArmorAttachables.texture(tree, asset, piece.get().layer());
+    private static void armor(final PackTree tree, final CustomItem item, final String asset, final ArmorAttachables.Piece piece, final Map<String, byte[]> files, final List<Issue> issues) {
+        Optional<String> texture = ArmorAttachables.texture(tree, asset, piece.layer());
         if (texture.isEmpty()) {
-            issues.add(Issue.warning(item.itemModel(), "the equipment asset " + asset + " or its " + piece.get().layer() + " texture is missing, so Bedrock does not draw it worn"));
+            issues.add(Issue.warning(item.itemModel(), "the equipment asset " + asset + " or its " + piece.layer() + " texture is missing, so Bedrock does not draw it worn"));
             return;
         }
 
         String namespace = asset.substring(0, asset.indexOf(':'));
         String path = asset.substring(asset.indexOf(':') + 1).replaceAll("[^a-z0-9_]", "_");
-        String bedrockTexture = "textures/kiln/armor/" + namespace + "_" + path + "_" + piece.get().layer();
+        String bedrockTexture = "textures/kiln/armor/" + namespace + "_" + path + "_" + piece.layer();
         files.put(bedrockTexture + ".png", tree.file(texture.get()).orElseThrow());
-        files.put("attachables/kiln/" + item.fileName() + ".json", json(ArmorAttachables.attachable(item.bedrockIdentifier(), piece.get(), bedrockTexture)));
+        files.put("attachables/kiln/" + item.fileName() + ".json", json(ArmorAttachables.attachable(item.bedrockIdentifier(), piece, bedrockTexture)));
     }
 
     private static void attachable(final PackTree tree, final CustomItem item, final JavaModel model, final Map<String, byte[]> files, final List<Issue> issues) {
