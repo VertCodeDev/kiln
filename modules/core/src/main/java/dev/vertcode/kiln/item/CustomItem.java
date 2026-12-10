@@ -13,13 +13,28 @@ import org.jspecify.annotations.NullMarked;
  *     base item's own model for a legacy entry
  * @param customModelData the legacy {@code custom_model_data} number, empty for an item model
  * @param model the model that draws it
+ * @param extra whether {@code javaItem} is one of the model's other items, not its main one; Bedrock
+ *     needs its own id for each, so the id ends in the item's name
  */
 @NullMarked
-public record CustomItem(String javaItem, String itemModel, OptionalInt customModelData, String model) {
+public record CustomItem(String javaItem, String itemModel, OptionalInt customModelData, String model, boolean extra) {
+
+    /**
+     * An item on its main Java item.
+     *
+     * @param javaItem the Java item it rides on
+     * @param itemModel the item model id, or the base item's own model for a legacy entry
+     * @param customModelData the legacy {@code custom_model_data} number, empty for an item model
+     * @param model the model that draws it
+     */
+    public CustomItem(final String javaItem, final String itemModel, final OptionalInt customModelData, final String model) {
+        this(javaItem, itemModel, customModelData, model, false);
+    }
 
     /**
      * @return the id Bedrock knows the item by, the same for every build:
-     *     {@code demo:gem_ruby_gem}, or {@code minecraft:paper_cmd_1001} for a legacy one
+     *     {@code demo:gem_ruby_gem}, {@code demo:gem_ruby_gem__on_emerald} on another item, or
+     *     {@code kiln:paper_cmd_1001} for a legacy one
      */
     public String bedrockIdentifier() {
         if (this.customModelData.isPresent()) {
@@ -29,7 +44,12 @@ public record CustomItem(String javaItem, String itemModel, OptionalInt customMo
 
         String namespace = this.itemModel.substring(0, this.itemModel.indexOf(':'));
         String path = this.itemModel.substring(this.itemModel.indexOf(':') + 1);
-        return namespace + ":" + clean(path);
+        String id = namespace + ":" + clean(path);
+        if (this.extra) {
+            id += "__on_" + clean(this.javaItem.substring(this.javaItem.indexOf(':') + 1));
+        }
+
+        return id;
     }
 
     /**

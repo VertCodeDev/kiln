@@ -74,7 +74,10 @@ public final class JavaItems {
             return;
         }
 
-        items.add(new CustomItem(settings.baseOf(id), id, OptionalInt.empty(), JavaModel.qualify(model.get())));
+        List<String> bases = settings.basesOf(id);
+        for (int i = 0; i < bases.size(); i++) {
+            items.add(new CustomItem(bases.get(i), id, OptionalInt.empty(), JavaModel.qualify(model.get()), i > 0));
+        }
     }
 
     private static void legacy(final String path, final byte[] bytes, final List<CustomItem> items) {

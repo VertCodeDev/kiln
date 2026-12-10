@@ -24,7 +24,7 @@ class JavaItemsTest {
         files.put("assets/test/items/tool/pick.json", bytes("{\"model\":{\"type\":\"select\",\"cases\":[],\"fallback\":{\"type\":\"model\",\"model\":\"test:item/pick\"}}}"));
         files.put("assets/minecraft/items/paper.json", bytes("{\"model\":{\"type\":\"model\",\"model\":\"item/paper\"}}"));
         files.put("assets/minecraft/models/item/paper.json", bytes("{\"overrides\":[{\"predicate\":{\"custom_model_data\":7},\"model\":\"test:item/gem\"}]}"));
-        ItemSettings settings = new ItemSettings(true, "minecraft:paper", Map.of("test:tool/", "minecraft:diamond_pickaxe"));
+        ItemSettings settings = new ItemSettings(true, "minecraft:paper", Map.of("test:tool/", List.of("minecraft:diamond_pickaxe")));
         List<Issue> issues = new ArrayList<>();
 
         List<CustomItem> items = JavaItems.find(PackTree.of(files), settings, issues);
@@ -40,6 +40,23 @@ class JavaItemsTest {
         assertEquals(7, gem.customModelData().getAsInt());
         assertEquals("kiln:paper_cmd_7", gem.bedrockIdentifier());
         assertTrue(issues.isEmpty());
+    }
+
+    @Test
+    void writesOneItemPerBaseWithItsOwnBedrockId() {
+        Map<String, byte[]> files = new TreeMap<>();
+        files.put("assets/test/items/egg/ruby.json", bytes("{\"model\":{\"type\":\"model\",\"model\":\"test:item/egg/ruby\"}}"));
+        ItemSettings settings = new ItemSettings(true, "minecraft:paper", Map.of("test:egg/", List.of("minecraft:paper", "egg", "minecraft:paper")));
+        List<Issue> issues = new ArrayList<>();
+
+        List<CustomItem> items = JavaItems.find(PackTree.of(files), settings, issues);
+
+        assertEquals(2, items.size());
+        assertEquals("minecraft:paper", items.get(0).javaItem());
+        assertEquals("test:egg_ruby", items.get(0).bedrockIdentifier());
+        assertEquals("minecraft:egg", items.get(1).javaItem());
+        assertEquals("test:egg_ruby__on_egg", items.get(1).bedrockIdentifier());
+        assertEquals("test:egg/ruby", items.get(1).itemModel());
     }
 
     private static byte[] bytes(final String text) {
